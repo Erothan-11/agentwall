@@ -586,6 +586,7 @@ class OSVFeed(unittest.TestCase):
         self.assertIn("  app1  ", out)                              # SITE= prefix names the lock file's site
         self.assertIn("confluence (app)", out)
         self.assertIn("product in KEV", out)
+        self.assertIn("virtual patch: confluence-setup", out)        # 8.5.1 is in the curated range
         self.assertIn("OSV.dev", out)
         code, out, err = run("check", "--json")
         doc = json.loads(out)

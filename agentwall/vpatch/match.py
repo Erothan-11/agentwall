@@ -99,6 +99,8 @@ class Match:
                 parts.append("update to %s (available)" % c.update_version)
             else:
                 parts.append("update to %s or later" % self.fixed_in)
+        elif self.rec.get("fix_note"):
+            parts.append(self.rec["fix_note"])
         else:
             parts.append("no fixed version: remove or deactivate")
         if self.rules:
@@ -227,6 +229,38 @@ def _attach_rules(m, comp, cves, curated):
             m.rules.append(name)
             if rule.exploited:
                 m.rules_exploited = True
+
+
+def curated_apps(components, curated, kev=None, epss=None, epss_high=0.1, matches=()):
+    """Rows for applications whose version falls in a curated rule's range.
+
+    Most self-hosted applications have no package feed, so the ranges in
+    signatures/vpatch-rules.ini (taken from the vendor advisories) are the
+    precise source for them. A CVE that a feed already matched is skipped."""
+    kev = kev or {}
+    epss = epss or {}
+    out = []
+    for c in components:
+        if c.type != "app" or not c.version:
+            continue
+        covered = {cve for m in list(matches) + out if m.comp is c for cve in m.cves}
+        for name, rule in sorted((curated or {}).items()):
+            if rule.type != "app" or rule.slug != c.slug or rule.applies(c) is not True:
+                continue
+            if rule.cves and set(rule.cves) <= covered:
+                continue
+            rec = {"source": "curated", "id": "rule:" + name, "type": "app", "slug": c.slug,
+                   "title": rule.note or name, "cves": list(rule.cves), "fixed": [rule.fixed] if rule.fixed else [],
+                   "link": rule.reference,
+                   "fix_note": "" if rule.fixed else "update to the fixed release of your branch (see the advisory)"}
+            kev_hits = {x: kev[x] for x in rule.cves if x in kev}
+            scores = [(epss[x]["epss"], epss[x].get("percentile")) for x in rule.cves if x in epss]
+            m = Match(c, rec, kev_hits, max(scores) if scores else None, None, "curated")
+            m.rules.append(name)
+            m.rules_exploited = rule.exploited
+            m.reprioritise(epss_high)
+            out.append(m)
+    return out
 
 
 def kev_products(components, kev, matches, catalogue, now=None, recent_days=365):

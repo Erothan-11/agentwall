@@ -224,6 +224,9 @@ def run_match(cfg, comps, store, warn):
                 warn("%d package version(s) were not in the last OSV query; run 'agentwall vpatch update'" % len(new))
     curated = _curated(cfg)
     ms, stats = match.find(comps, _records(cfg, store), kev, epss, cfg.float("vpatch", "epss_high", 0.1), curated)
+    if any(c.type == "app" for c in comps):
+        ms = sorted(ms + match.curated_apps(comps, curated, kev, epss, cfg.float("vpatch", "epss_high", 0.1), ms),
+                    key=lambda m: m.sort_key())
     if kev and any(c.type == "app" for c in comps):
         from . import apps
         extra = match.kev_products(comps, kev, ms, apps.load(), recent_days=cfg.float("vpatch", "kev_product_days", 365))

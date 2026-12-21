@@ -14,7 +14,7 @@ import helpers  # noqa: F401
 
 from agentwall.targets import deny
 from agentwall.vpatch import apply as ap
-from agentwall.vpatch import inventory, rules
+from agentwall.vpatch import inventory, match, rules
 
 CUR = rules.load([rules.DEFAULT_RULES])
 
@@ -146,6 +146,28 @@ class AppPlan(unittest.TestCase):
         fixed = [inventory.app_component("wiki.example.com", "confluence", "8.5.4", "passive", "high")]
         gone = ap.expire(state, fixed, 1798243200 + 60)
         self.assertEqual(sorted(n for n, _w in gone), ["confluence-setup", "confluence-setup-restore"])
+
+class CuratedAppRows(unittest.TestCase):
+    def test_rule_ranges_give_precise_rows_for_apps(self):
+        kev = {"CVE-2023-22515": {"date_added": "2023-10-05", "ransomware": False}}
+        c = comp("app", "confluence", "8.5.1")
+        rows = match.curated_apps([c], CUR, kev)
+        by = {m.rules[0]: m for m in rows}
+        self.assertEqual(set(by), {"confluence-setup", "confluence-setup-restore"})
+        self.assertEqual(by["confluence-setup"].priority, "critical")          # in KEV
+        self.assertEqual(by["confluence-setup-restore"].priority, "high")      # exploited = yes
+        self.assertIn("fixed release of your branch", by["confluence-setup"].action())
+        self.assertIn("virtual patch: confluence-setup", by["confluence-setup"].action())
+        # 8.5.2 has the /setup fix but not the restore one; 8.5.3 has both
+        self.assertEqual([m.rules[0] for m in match.curated_apps([comp("app", "confluence", "8.5.2")], CUR)],
+                         ["confluence-setup-restore"])
+        self.assertEqual(match.curated_apps([comp("app", "confluence", "8.5.3")], CUR), [])
+        # no version: no precise row (the KEV product row says "check your version")
+        self.assertEqual(match.curated_apps([comp("app", "confluence", "")], CUR), [])
+        # the KEV product row leaves out what a curated row already covers
+        from agentwall.vpatch import apps
+        kp = match.kev_products([c], kev, rows, apps.load())
+        self.assertEqual(kp, [])
 
 
 if __name__ == "__main__":
