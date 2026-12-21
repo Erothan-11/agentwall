@@ -215,7 +215,7 @@ class Subject:
 
     __slots__ = ("key", "network", "is_net", "window", "score", "scored_n", "signals", "last_seen", "bot",
                  "vstatus", "trap_events", "token_uses", "policy_hits", "policy_entries", "policy_action",
-                 "fingerprint", "label")
+                 "fingerprint", "label", "auth_until")
 
     def __init__(self, key, is_net=False):
         self.key = key
@@ -235,6 +235,7 @@ class Subject:
         self.policy_action = ""
         self.fingerprint = None
         self.label = None
+        self.auth_until = 0.0
 
     @property
     def verified(self):
@@ -398,7 +399,7 @@ class Engine:
         bare = _bare_path(path)
         deep = page and bare not in NON_CONTENT and path != "/"
         old = _outdated(rec.ua, cfg) if rec.ua else None
-        bait = behaviour.bait_match(path, cfg)
+        bait = behaviour.is_bait(rec, cfg)
         return (path, page, deep, not rec.referer, rec.ua, old, 400 <= rec.status < 500, bait,
                 rec.ts.hour < 6, self._seqkeys(path) if page else ())
 
@@ -423,6 +424,24 @@ class Engine:
         changed = []
         if st == VERIFIED:
             self._policy(c, rec, sig, st, t)
+            return changed
+        # Credentials shown: the client is left out of behaviour scoring for
+        # auth_window seconds after each authenticated success, and what it
+        # had collected is dropped. The address does not matter, so a shop
+        # whose public IP changes is recognised again by its next login.
+        if behaviour.auth_proof(rec, self.bcfg):
+            if c.auth_until <= t:
+                self.counts["authenticated"] += 1
+                c.window = Window()
+                c.score = None
+                c.scored_n = 0
+                for name in ("score", "bait"):
+                    c.signals.pop(name, None)
+                changed.append(c)
+            c.auth_until = t + self.bcfg.auth_window
+        if c.auth_until > t:
+            if self._policy(c, rec, sig, st, t) and c not in changed:
+                changed.append(c)
             return changed
         row = self._row(rec)
         w = c.window

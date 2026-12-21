@@ -277,7 +277,7 @@ class Config:
         self.alert_mode = self.get("alerts", "mode", "each")
         if self.alert_mode not in ("each", "digest", "off"):
             raise ValueError("[alerts] mode must be each, digest or off")
-        self.alert_on = set(self.list("alerts", "on", "ban breaker backend-failure"))
+        self.alert_on = set(self.list("alerts", "on", "ban breaker backend-failure authenticated"))
         self.digest_minutes = self.float("alerts", "digest_minutes", 60)
 
         self.backends = {}

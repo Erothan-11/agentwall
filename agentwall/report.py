@@ -8,8 +8,8 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
 from . import __version__
-from .behaviour import Score, network_key, score_client, _bare_path
-from .verify import VERIFIED, SPOOFED, UNVERIFIABLE, NOT_A_BOT
+from .behaviour import Score, auth_coverage, network_key, score_client, _bare_path
+from .verify import VERIFIED, SPOOFED, UNVERIFIABLE, NOT_A_BOT, is_internal, parse_ip
 
 CATEGORIES = [
     ("human", "human-likely"),
@@ -65,10 +65,12 @@ class Classification:
     ip_scores   {ip: behaviour.Score} for every client that is not a verified bot
     net_scores  {network: behaviour.Score} for groups of unlabelled clients
     flagged_nets networks whose group score reached the threshold
+    covered[i]  request i is within the auth window of an authenticated request
+    auth        {ip: Score} of the covered requests of each authenticated client
     """
 
     def __init__(self, matched, statuses, cats, ver, ip_scores, net_scores, net_ips, by_net,
-                 flagged_nets, threshold):
+                 flagged_nets, threshold, covered=None, auth=None):
         self.matched = matched
         self.statuses = statuses
         self.cats = cats
@@ -79,6 +81,8 @@ class Classification:
         self.by_net = by_net
         self.flagged_nets = flagged_nets
         self.threshold = threshold
+        self.covered = covered if covered is not None else [False] * len(matched)
+        self.auth = auth or {}
 
 
 def add_signals(sc, signals):
@@ -88,6 +92,26 @@ def add_signals(sc, signals):
     feats = dict(sc.features)
     feats["trap_signals"] = [r["signal"] for r in signals]
     return Score(total, reasons, feats, scored=True)
+
+
+def _internal(ip_s):
+    ip = parse_ip(ip_s)
+    return ip is not None and is_internal(ip)
+
+
+def internal_warning(records):
+    """A warning when a large share of the traffic comes from internal addresses."""
+    n = Counter(r.ip for r in records if _internal(r.ip))
+    total = len(records)
+    if not total or not n:
+        return None
+    share = sum(n.values()) / float(total)
+    if share < 0.01:
+        return None
+    top = ", ".join("%s (%d)" % kv for kv in n.most_common(3))
+    return ("%.1f%% of requests come from internal addresses (%s): a reverse proxy, NAT or Docker's "
+            "userland proxy hides the real clients (often every IPv6 visitor). They are not scored or "
+            "verified; log the real client address to analyse them" % (share * 100, top))
 
 
 def classify(records, matcher, verifier, bcfg, threshold=None, extra_signals=None):
@@ -106,22 +130,43 @@ def classify(records, matcher, verifier, bcfg, threshold=None, extra_signals=Non
             return NOT_A_BOT
         return ver[(r.ip, s.name)][0]
 
+    statuses = [status_of(r, s) for r, s in matched]
+
+    # Authenticated clients: requests near a login-only success are left out
+    # of the behaviour score (and of network groups), whatever the address.
+    per_ip = defaultdict(list)
+    for i, (r, s) in enumerate(matched):
+        if statuses[i] != VERIFIED and not _internal(r.ip):
+            per_ip[r.ip].append(i)
+    covered = [False] * len(matched)
+    for ip, idx in per_ip.items():
+        for i, c in zip(idx, auth_coverage([matched[i][0] for i in idx], bcfg)):
+            covered[i] = c
+
     # Behaviour: everything that is not a verified bot
     by_ip, by_net, net_ips = defaultdict(list), defaultdict(list), defaultdict(set)
-    statuses = []
-    for r, s in matched:
-        st = status_of(r, s)
-        statuses.append(st)
-        if st != VERIFIED:
+    auth_recs = defaultdict(list)
+    for (r, s), st, cov in zip(matched, statuses, covered):
+        if st == VERIFIED:
+            continue
+        if cov:
+            auth_recs[r.ip].append(r)
+        else:
             by_ip[r.ip].append(r)
-    ip_scores = {ip: score_client(rs, bcfg) for ip, rs in by_ip.items()}
+    # An internal address in a public log is a proxy or container gateway
+    # standing in for many visitors: its mixed traffic says nothing about any
+    # one of them, and banning it would ban them all. Not scored; warned about.
+    ip_scores = {ip: (Score(0, [], {"requests": len(rs), "internal": True}, scored=False)
+                      if _internal(ip) else score_client(rs, bcfg))
+                 for ip, rs in by_ip.items()}
+    auth = {ip: score_client(rs, bcfg) for ip, rs in auth_recs.items()}
     for ip, sigs in (extra_signals or {}).items():
         if ip in ip_scores and sigs:
             ip_scores[ip] = add_signals(ip_scores[ip], sigs)
     # Networks catch scrapers spread over many addresses: group only the
     # unlabelled clients that do not already score high on their own.
-    for (r, s), st in zip(matched, statuses):
-        if st == NOT_A_BOT and ip_scores[r.ip].score < thr:
+    for (r, s), st, cov in zip(matched, statuses, covered):
+        if st == NOT_A_BOT and not cov and ip_scores[r.ip].score < thr:
             net = network_key(r.ip)
             if net:
                 by_net[net].append(r)
@@ -135,8 +180,10 @@ def classify(records, matcher, verifier, bcfg, threshold=None, extra_signals=Non
 
     # Categories
     cats = []
-    for (r, s), st in zip(matched, statuses):
-        if s is not None and not s.is_library:
+    for (r, s), st, cov in zip(matched, statuses, covered):
+        if cov and st != SPOOFED:
+            c = "human"
+        elif s is not None and not s.is_library:
             if st == VERIFIED:
                 c = "verified-ai" if s.ai else "verified-search"
             elif st == SPOOFED:
@@ -153,7 +200,7 @@ def classify(records, matcher, verifier, bcfg, threshold=None, extra_signals=Non
                 c = "human"
         cats.append(c)
     return Classification(matched, statuses, cats, ver, ip_scores, net_scores, net_ips, by_net,
-                          flagged_nets, thr)
+                          flagged_nets, thr, covered, auth)
 
 
 def analyse(records, stats, matcher, verifier, bcfg, top=10, threshold=None, extra_signals=None):
@@ -238,8 +285,21 @@ def analyse(records, stats, matcher, verifier, bcfg, top=10, threshold=None, ext
         if e["network"] in flagged_nets and (sc is None or sc.score < thr):
             e["flagged_by_network"] = e["network"]
 
+    covered_n = Counter(r.ip for (r, s), cov in zip(matched, cl.covered) if cov)
+    for ip, e in clients.items():
+        if covered_n.get(ip):
+            e["authenticated_requests"] = covered_n[ip]
     high = [e for e in clients.values() if e["score"] is not None and e["score"] >= thr]
     high.sort(key=lambda e: (-e["score"], -e["requests"]))
+    # Clients with credentials whose authenticated traffic itself looks
+    # automated: a POS or sync job, or stolen credentials. Never flagged, but
+    # worth a look.
+    authenticated = []
+    for ip, sc in cl.auth.items():
+        authenticated.append({"ip": ip, "network": network_key(ip), "requests": covered_n.get(ip, 0),
+                              "score": sc.score if sc.scored else None, "reasons": sc.reasons,
+                              "unauthenticated_requests": clients[ip]["requests"] - covered_n.get(ip, 0)})
+    authenticated.sort(key=lambda e: (-(e["score"] or 0), -e["requests"]))
     networks = []
     for net in flagged_nets:
         sc = net_scores[net]
@@ -268,13 +328,14 @@ def analyse(records, stats, matcher, verifier, bcfg, top=10, threshold=None, ext
         "input": stats.as_dict(),
         "period": {"start": _iso(min(times)) if times else None, "end": _iso(max(times)) if times else None},
         "threshold": thr,
-        "warnings": list(verifier.warnings),
+        "warnings": list(verifier.warnings) + [w for w in [internal_warning(records)] if w],
         "summary": {"requests": total, "bytes": total_bytes, "clients": len(clients),
                     "categories": summary},
         "operators": operators,
         "spoofers": spoofers,
         "high_score_clients": high,
         "high_score_networks": networks,
+        "authenticated_clients": authenticated,
         "ai_paths": ai_paths,
         "timeline": timeline,
         "clients": sorted(clients.values(), key=lambda e: -e["requests"]),
@@ -452,6 +513,21 @@ def render_terminal(result, out, top=10):
                          e["addresses_below_threshold"]))
             for r in e["reasons"][:4]:
                 out.write("      %s+%-4g%s %s\n" % (C.DIM, r["points"], C.NC, r["detail"]))
+
+    auth = result.get("authenticated_clients") or []
+    if auth:
+        _section(out, "Authenticated clients (logged in or API keys; not scored, never flagged)")
+        for e in auth[:top]:
+            sc = e["score"]
+            mark = (C.YELLOW + "%-3d" % sc + C.NC) if sc is not None and sc >= result["threshold"] else \
+                ("%-3s" % (sc if sc is not None else "-"))
+            out.write("  %s %-39s %6d requests authenticated, %d outside the window\n"
+                      % (mark, e["ip"], e["requests"], e["unauthenticated_requests"]))
+            if sc is not None and sc >= result["threshold"]:
+                for r in e["reasons"][:2]:
+                    out.write("      %s+%-4g%s %s\n" % (C.DIM, r["points"], C.NC, r["detail"]))
+        out.write("  %sA high score here is usually a POS, app or sync job; check it is yours.%s\n"
+                  % (C.DIM, C.NC))
 
     if result["ai_paths"]:
         _section(out, "Paths most requested by AI bots")

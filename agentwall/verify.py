@@ -28,6 +28,18 @@ def default_cache_dir():
     return os.path.join(base, "agentwall")
 
 
+# Addresses that cannot be a crawler on the Internet: when one claims a bot,
+# a proxy, NAT or a container gateway (Docker's userland proxy, for one) is
+# hiding the real client, so the claim can be neither confirmed nor refuted.
+INTERNAL = tuple(ipaddress.ip_network(n) for n in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "127.0.0.0/8",
+    "169.254.0.0/16", "::1/128", "fc00::/7", "fe80::/10"))
+
+
+def is_internal(ip):
+    return any(ip.version == n.version and ip in n for n in INTERNAL)
+
+
 def parse_ip(value):
     try:
         return ipaddress.ip_address(value.strip().strip("[]"))
@@ -312,6 +324,9 @@ class Verifier:
             ip = parse_ip(ip_s)
             if ip is None:
                 out[key] = (UNVERIFIABLE, "client address is not an IP")
+                continue
+            if is_internal(ip):
+                out[key] = (UNVERIFIABLE, "internal address: a proxy or container gateway hides the client")
                 continue
             nets = self._rangeset(sig) if "ranges" in sig.verify else None
             can_rdns = "rdns" in sig.verify and self.rdns_enabled

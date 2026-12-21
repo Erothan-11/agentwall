@@ -50,6 +50,8 @@ Content-Usage: train-ai=y, ai-use=y, search=y
 User-agent: ChatGPT-User
 User-agent: Claude-User
 User-agent: Googlebot
+User-agent: Storebot-Google
+User-agent: Google-Read-Aloud
 User-agent: Google-CloudVertexBot
 User-agent: bingbot
 User-agent: Perplexity-User

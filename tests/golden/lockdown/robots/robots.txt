@@ -23,6 +23,8 @@ Disallow: /
 
 # match:search-engines
 User-agent: Googlebot
+User-agent: Storebot-Google
+User-agent: Google-Read-Aloud
 User-agent: bingbot
 User-agent: Applebot
 User-agent: DuckDuckBot

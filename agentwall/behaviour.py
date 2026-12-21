@@ -19,12 +19,40 @@ _FIREFOX_RE = re.compile(r"\bFirefox/(\d+)\.")
 NON_CONTENT = ("/robots.txt", "/sitemap.xml", "/favicon.ico", "/ads.txt", "/llms.txt")
 
 
+# Paths that only answer 2xx/304 to a client with valid credentials (a
+# WordPress session cookie, an application password or WooCommerce API keys).
+# A success there proves a login, which a scraper does not have.
+DEFAULT_AUTH = (
+    r"^/wp-admin(/|$)",
+    # Only routes that need API keys or a session: not the namespace index,
+    # not orders/statuses, not products, which can be public.
+    r"^/wp-json/wc/v\d+/orders(/\d+(/(notes|refunds)(/\d+)?)?)?/?(\?|$)",
+    r"^/wp-json/wc/v\d+/(system_status|reports|settings|payment_gateways|customers|coupons|taxes|webhooks)(/|\?|$)",
+    r"^/wp-json/wc-analytics/",
+    r"^/wp-json/wp/v2/users/me\b",
+    r"^/\?rest_route=/wp/v2/users/me\b",
+)
+# ... except these, which answer anybody.
+DEFAULT_AUTH_EXCLUDE = (
+    r"^/wp-admin/(admin-ajax|admin-post|install|setup-config|upgrade|load-styles|load-scripts|async-upload)\.php",
+    r"^/wp-admin/(css|js|images|maint|includes)/",
+)
+
+
 class Config:
-    def __init__(self, weights, thresholds, bait, assets):
+    def __init__(self, weights, thresholds, bait, assets, auth=None, auth_exclude=None):
         self.w = weights
         self.t = thresholds
         self.bait = bait
         self.assets = assets
+        self.auth = auth if auth is not None else [re.compile(p, re.IGNORECASE) for p in DEFAULT_AUTH]
+        self.auth_exclude = auth_exclude if auth_exclude is not None else \
+            [re.compile(p, re.IGNORECASE) for p in DEFAULT_AUTH_EXCLUDE]
+
+    @property
+    def auth_window(self):
+        """Seconds an authenticated request covers before and after it."""
+        return self.t.get("auth_window_hours", 24) * 3600.0
 
     @property
     def high_score(self):
@@ -38,20 +66,28 @@ def load_config(path=None):
         cp.read_file(f)
     weights = {k: float(v) for k, v in cp["weights"].items()} if cp.has_section("weights") else {}
     thresholds = {k: float(v) for k, v in cp["thresholds"].items()} if cp.has_section("thresholds") else {}
-    patterns = cp.get("bait", "patterns", fallback="")
-    bait = []
-    for line in patterns.splitlines():
-        line = line.strip()
-        if line:
-            try:
-                bait.append(re.compile(line, re.IGNORECASE))
-            except re.error as e:
-                raise ValueError("%s: bad bait pattern %r: %s" % (path, line, e))
+    def patterns(section, key, what):
+        out = []
+        for line in cp.get(section, key, fallback="").splitlines():
+            line = line.strip()
+            if line:
+                try:
+                    out.append(re.compile(line, re.IGNORECASE))
+                except re.error as e:
+                    raise ValueError("%s: bad %s pattern %r: %s" % (path, what, line, e))
+        return out
+
+    bait = patterns("bait", "patterns", "bait")
+    auth = auth_exclude = None
+    if cp.has_option("authenticated", "patterns"):
+        auth = patterns("authenticated", "patterns", "authenticated")
+    if cp.has_option("authenticated", "exclude"):
+        auth_exclude = patterns("authenticated", "exclude", "authenticated exclude")
     assets = set(cp.get("assets", "extensions", fallback="").lower().split())
     missing = [k for k in ("high_score", "min_requests", "min_pages") if k not in thresholds]
     if missing:
         raise ValueError("%s: [thresholds] is missing %s" % (path, ", ".join(missing)))
-    return Config(weights, thresholds, bait, assets)
+    return Config(weights, thresholds, bait, assets, auth, auth_exclude)
 
 
 def network_key(ip_s):
@@ -139,6 +175,42 @@ def bait_match(path, cfg):
     return any(p.search(path) for p in cfg.bait)
 
 
+def auth_proof(rec, cfg):
+    """True when the request succeeded on a path that needs credentials.
+
+    The address changes nothing here: a shop whose public IP is dynamic is
+    recognised again by its first authenticated request from the new one.
+    """
+    if not (200 <= rec.status < 300 or rec.status == 304):
+        return False
+    path = rec.path
+    if not any(p.search(path) for p in cfg.auth):
+        return False
+    return not any(p.search(path) for p in cfg.auth_exclude)
+
+
+def is_bait(rec, cfg):
+    """A bait hit: a bait path that was not answered as an authenticated request
+    (a logged-in app reading /wp-json/wp/v2/users/me is not probing)."""
+    return bait_match(rec.path, cfg) and not auth_proof(rec, cfg)
+
+
+def auth_coverage(records, cfg):
+    """[bool] per record (same order): within auth_window of an authenticated
+    request from the same client. Pass the records of one client."""
+    proofs = sorted(r.ts.timestamp() for r in records if auth_proof(r, cfg))
+    if not proofs:
+        return [False] * len(records)
+    from bisect import bisect_left
+    win = cfg.auth_window
+    out = []
+    for r in records:
+        t = r.ts.timestamp()
+        i = bisect_left(proofs, t - win)
+        out.append(i < len(proofs) and proofs[i] <= t + win)
+    return out
+
+
 def stats_of(records, cfg):
     """The raw counts behind a score, from a list of Records (any order).
 
@@ -173,8 +245,8 @@ def stats_of(records, cfg):
     st["outdated"] = Counter(o for o in (_outdated(r.ua, cfg) for r in recs if r.ua) if o)
     st["uas"] = len(set(r.ua for r in recs))
     st["errors"] = sum(1 for r in recs if 400 <= r.status < 500)
-    st["bait"] = list(dict.fromkeys(r.path for r in recs if bait_match(r.path, cfg)))
-    st["bait_hits"] = sum(1 for r in recs if bait_match(r.path, cfg))
+    st["bait"] = list(dict.fromkeys(r.path for r in recs if is_bait(r, cfg)))
+    st["bait_hits"] = sum(1 for r in recs if is_bait(r, cfg))
     gaps = [b - a for a, b in zip(epochs, epochs[1:])]
     st["gaps"] = len(gaps)
     st["gap_sum"] = sum(gaps)

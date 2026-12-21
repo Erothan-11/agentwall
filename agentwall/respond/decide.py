@@ -215,6 +215,16 @@ class Decider:
                        "rule %s matched %s: %s" % (rule.name, target, "; ".join(s["detail"] for s in sig_list[:3])))
             return self._done(d, now, "alert", "alert only")
 
+        # Authenticated: staff, POS, shop apps, or stolen credentials. Never
+        # banned automatically; anything that still fires is worth an alert.
+        if getattr(subject, "auth_until", 0) > sig_now:
+            self.alert("authenticated", "agentwall respond: authenticated client %s" % target,
+                       "rule %s matched %s, which proved credentials (logged-in or API request) "
+                       "within the auth window: %s. Not banned; check the account."
+                       % (rule.name, target, "; ".join(s["detail"] for s in sig_list[:3])))
+            return self._done(d, now, "protected", "authenticated client (credentials shown in the last %dh)"
+                              % int(self.engine.bcfg.auth_window // 3600 if self.engine else 24))
+
         # 2-4. protections
         allow_limit = rule.action == "limit" and (subject.policy_action == "limit" or not subject.verified)
         why = self.protection(target, allow_limit=allow_limit)

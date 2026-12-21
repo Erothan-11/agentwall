@@ -114,13 +114,36 @@
       "operator": "Google",
       "purpose": "search",
       "ai": false,
-      "ua_regex": "\\bGooglebot(-Image|-Video|-News)?/|\\bGooglebot-Image\\b|\\bStorebot-Google/",
+      "ua_regex": "\\bGooglebot(-Image|-Video|-News)?/|\\bGooglebot-Image\\b",
       "class_verified": "verified-search|verified",
       "class_other": "spoofed|spoofed",
       "ranges": [
         "192.0.2.64/27",
         "2001:db8:4860::/48"
       ]
+    },
+    {
+      "name": "Storebot-Google",
+      "operator": "Google",
+      "purpose": "search",
+      "ai": false,
+      "ua_regex": "\\bStorebot-Google/",
+      "class_verified": "verified-search|verified",
+      "class_other": "spoofed|spoofed",
+      "ranges": [
+        "192.0.2.64/27",
+        "2001:db8:4860::/48"
+      ]
+    },
+    {
+      "name": "Google-Read-Aloud",
+      "operator": "Google",
+      "purpose": "user-action",
+      "ai": false,
+      "ua_regex": "\\bGoogle-Read-Aloud\\b",
+      "class_verified": null,
+      "class_other": "unverified-bot-ua|unverifiable",
+      "ranges": []
     },
     {
       "name": "GoogleOther",

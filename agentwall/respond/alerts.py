@@ -35,7 +35,7 @@ class RespondNotifier(Notifier):
         self.sender = sender            # tests: callable(message dict) instead of the network
         self.mode = mode
         self.digest_seconds = float(digest_minutes) * 60
-        self.on = set(on or ("ban", "breaker", "backend-failure"))
+        self.on = set(on or ("ban", "breaker", "backend-failure", "authenticated"))
         self.digest = []
         self.digest_lock = threading.Lock()
         self.last_digest = time.time()
@@ -58,7 +58,7 @@ class RespondNotifier(Notifier):
                    max_per_hour=c.int(a, "max_per_hour", 30), timeout=c.float(a, "timeout", 10), sender=sender)
 
     def __call__(self, kind, title, body, data=None, force=False):
-        """Queue one message. kind: ban, decision, breaker, backend-failure."""
+        """Queue one message. kind: ban, decision, authenticated, breaker, backend-failure."""
         if not self.enabled:
             return False
         urgent = kind in ("breaker", "backend-failure")

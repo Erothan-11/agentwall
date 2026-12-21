@@ -84,6 +84,48 @@ All rails are on by default. Each refusal is stored as a decision, so `respond e
 
 Each backend runs in its own worker thread with a timeout. If one hangs or fails, the others and the engine carry on. The failure is stored on the ban, counted in `respond status`, and alerted at once.
 
+## Your own staff, POS and apps
+
+Shops rarely have a fixed public address, so an allowlist of "our IPs" breaks
+the day the ISP hands out a new one, and the old one, now someone else's,
+stays exempt. agentwall follows the login instead of the address.
+
+A request that gets a 2xx or 304 from a path that only answers clients with
+credentials proves a login: `/wp-admin/` pages (not `admin-ajax.php`,
+`install.php` or `maint/`), the WooCommerce REST routes for orders, reports,
+settings, customers and the like, and `/wp-json/wp/v2/users/me`. The routes are
+listed in `[authenticated]` in `signatures/behaviour.ini`. Public routes are
+left out on purpose (the `wc/v3` index, `orders/statuses`, `products`, the
+Store API), because scanners do get a 200 from them.
+
+For `auth_window_hours` (24) before and after each such request:
+
+- `detect` does not score the client and does not count `users/me` as bait.
+  It lists the client under "Authenticated clients" with the score its
+  traffic would have had, so a POS or a sync job is visible and a hijacked
+  account is too.
+- `respond` drops what it had collected about the client, does not score it,
+  and never bans it. A rule that still fires (a trap, a canary) produces an
+  `authenticated` alert instead.
+
+When the shop's address changes, its first authenticated request from the new
+one exempts it again. When the window passes, the old address loses the
+exemption.
+
+A client with stolen credentials is exempt too. Banning by address would not
+stop it anyway: rotate the credentials. The alert is there for that case.
+
+## Internal addresses
+
+When a large share of the log comes from `172.18.0.1`, `10.x` or `127.0.0.1`,
+a reverse proxy, NAT or Docker's userland proxy is standing in for the real
+clients. With Docker, every IPv6 visitor usually shows up as the bridge
+gateway. Those addresses are never verified as a bot (a claim from them is
+"unverifiable", not "spoofed"). `detect` does not score them and warns about
+them, and `respond` refuses to ban them while `allow_private = no`. Log the real
+client address (`X-Forwarded-For` from a trusted proxy, Traefik's access log,
+or Docker with IPv6 enabled and `userland-proxy` off) to analyse that traffic.
+
 ## SSH lockout guard
 
 A ban that covers SSH can lock you out of your own server. That can happen when your office or mobile address changes and lands in a banned range, or through a mistake in a rule. So before anything starts, respond checks every backend whose ban is a list of ports against the SSH ports of the host. Those backends are `nftables`, `ipset`, and `fail2ban` when its `ports` is set. The check fails closed: the configuration does not load, and every `respond` command exits 2 with a clear message.

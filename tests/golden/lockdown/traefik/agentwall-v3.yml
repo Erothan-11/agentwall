@@ -26,7 +26,7 @@ http:
       tls: {}
     # match:search-engines: category verified-search -> allow
     aw-r1-search-engines:
-      rule: 'HeaderRegexp(`User-Agent`, `(?i)\bGooglebot(-Image|-Video|-News)?/|\bGooglebot-Image\b|\bStorebot-Google/`) && (ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))'
+      rule: '((HeaderRegexp(`User-Agent`, `(?i)\bGooglebot(-Image|-Video|-News)?/|\bGooglebot-Image\b`) && (ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))) || (HeaderRegexp(`User-Agent`, `(?i)\bStorebot-Google/`) && (ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))))'
       priority: 100070
       entryPoints:
         - 'websecure'
@@ -36,7 +36,7 @@ http:
       tls: {}
     # defaults.spoofed: category spoofed -> deny
     aw-d-spoofed:
-      rule: '((HeaderRegexp(`User-Agent`, `(?i)\bGPTBot/`) && !(ClientIP(`192.0.2.0/28`) || ClientIP(`2001:db8:100::/48`))) || (HeaderRegexp(`User-Agent`, `(?i)\bChatGPT-User/`) && !ClientIP(`192.0.2.32/28`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaudeBot/`) && !ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaude-User/`) && !ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaude-SearchBot/`) && !ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\banthropic-ai\b|\bClaude-Web/`) && !ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bGooglebot(-Image|-Video|-News)?/|\bGooglebot-Image\b|\bStorebot-Google/`) && !(ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))) || (HeaderRegexp(`User-Agent`, `(?i)\bGoogleOther\b`) && !(ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))))'
+      rule: '((HeaderRegexp(`User-Agent`, `(?i)\bGPTBot/`) && !(ClientIP(`192.0.2.0/28`) || ClientIP(`2001:db8:100::/48`))) || (HeaderRegexp(`User-Agent`, `(?i)\bChatGPT-User/`) && !ClientIP(`192.0.2.32/28`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaudeBot/`) && !ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaude-User/`) && !ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaude-SearchBot/`) && !ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\banthropic-ai\b|\bClaude-Web/`) && !ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bGooglebot(-Image|-Video|-News)?/|\bGooglebot-Image\b`) && !(ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))) || (HeaderRegexp(`User-Agent`, `(?i)\bStorebot-Google/`) && !(ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))) || (HeaderRegexp(`User-Agent`, `(?i)\bGoogleOther\b`) && !(ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))))'
       priority: 100060
       entryPoints:
         - 'websecure'
@@ -48,7 +48,7 @@ http:
     # defaults.limit_above: never matches with the current ranges and flags, left out
     # defaults.verified: verification verified -> deny
     aw-d-verified:
-      rule: '((HeaderRegexp(`User-Agent`, `(?i)\bGPTBot/`) && (ClientIP(`192.0.2.0/28`) || ClientIP(`2001:db8:100::/48`))) || (HeaderRegexp(`User-Agent`, `(?i)\bChatGPT-User/`) && ClientIP(`192.0.2.32/28`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaudeBot/`) && ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaude-User/`) && ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaude-SearchBot/`) && ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\banthropic-ai\b|\bClaude-Web/`) && ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bGooglebot(-Image|-Video|-News)?/|\bGooglebot-Image\b|\bStorebot-Google/`) && (ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))) || (HeaderRegexp(`User-Agent`, `(?i)\bGoogleOther\b`) && (ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))))'
+      rule: '((HeaderRegexp(`User-Agent`, `(?i)\bGPTBot/`) && (ClientIP(`192.0.2.0/28`) || ClientIP(`2001:db8:100::/48`))) || (HeaderRegexp(`User-Agent`, `(?i)\bChatGPT-User/`) && ClientIP(`192.0.2.32/28`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaudeBot/`) && ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaude-User/`) && ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bClaude-SearchBot/`) && ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\banthropic-ai\b|\bClaude-Web/`) && ClientIP(`192.0.2.128/26`)) || (HeaderRegexp(`User-Agent`, `(?i)\bGooglebot(-Image|-Video|-News)?/|\bGooglebot-Image\b`) && (ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))) || (HeaderRegexp(`User-Agent`, `(?i)\bStorebot-Google/`) && (ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))) || (HeaderRegexp(`User-Agent`, `(?i)\bGoogleOther\b`) && (ClientIP(`192.0.2.64/27`) || ClientIP(`2001:db8:4860::/48`))))'
       priority: 100030
       entryPoints:
         - 'websecure'
@@ -58,7 +58,7 @@ http:
       tls: {}
     # defaults.human: category human -> allow
     aw-d-human:
-      rule: '!HeaderRegexp(`User-Agent`, `(?i)(?:\bGPTBot/|\bOAI-SearchBot/|\bChatGPT-User/|\bClaudeBot/|\bClaude-User/|\bClaude-SearchBot/|\banthropic-ai\b|\bClaude-Web/|\bGooglebot(-Image|-Video|-News)?/|\bGooglebot-Image\b|\bStorebot-Google/|\bGoogleOther\b|\bGoogle-CloudVertexBot\b|\bbingbot/|\bBingPreview/|\bPerplexityBot/|\bPerplexity-User/|\bCCBot/|\bBytespider\b|\bmeta-externalagent/|\bmeta-externalfetcher/|\bFacebookBot/|\bfacebookexternalhit/|\bApplebot/|\bAmazonbot/|\bAmzn-SearchBot/|\bAmzn-User/|\bMistralAI-User/|\bMistralAI-Index/|\bMistralAI-Training/|\bDuckAssistBot/|\bDuckDuckBot(-Https)?/|\bcohere-ai\b|\bcohere-training-data-crawler\b|\bDiffbot\b|\bomgili(bot)?\b|\bImagesiftBot\b|\bYouBot\b|\bTimpibot\b|\bAI2Bot(-Dolma)?\b|\bPetalBot\b|^python-requests/|^Python-urllib/|\baiohttp/|^python-httpx/|\bScrapy/|^Go-http-client/|^curl/|^Wget/|^node-fetch\b|^undici\b|^node$|^axios/|^okhttp/|^Java/|^Apache-HttpClient/|\bHeadlessChrome/|\bPhantomJS/|\bPlaywright\b|\bPuppeteer\b)`)'
+      rule: '!HeaderRegexp(`User-Agent`, `(?i)(?:\bGPTBot/|\bOAI-SearchBot/|\bChatGPT-User/|\bClaudeBot/|\bClaude-User/|\bClaude-SearchBot/|\banthropic-ai\b|\bClaude-Web/|\bGooglebot(-Image|-Video|-News)?/|\bGooglebot-Image\b|\bStorebot-Google/|\bGoogle-Read-Aloud\b|\bGoogleOther\b|\bGoogle-CloudVertexBot\b|\bbingbot/|\bBingPreview/|\bPerplexityBot/|\bPerplexity-User/|\bCCBot/|\bBytespider\b|\bmeta-externalagent/|\bmeta-externalfetcher/|\bFacebookBot/|\bfacebookexternalhit/|\bApplebot/|\bAmazonbot/|\bAmzn-SearchBot/|\bAmzn-User/|\bMistralAI-User/|\bMistralAI-Index/|\bMistralAI-Training/|\bDuckAssistBot/|\bDuckDuckBot(-Https)?/|\bcohere-ai\b|\bcohere-training-data-crawler\b|\bDiffbot\b|\bomgili(bot)?\b|\bImagesiftBot\b|\bYouBot\b|\bTimpibot\b|\bAI2Bot(-Dolma)?\b|\bPetalBot\b|^python-requests/|^Python-urllib/|\baiohttp/|^python-httpx/|\bScrapy/|^Go-http-client/|^curl/|^Wget/|^node-fetch\b|^undici\b|^node$|^axios/|^okhttp/|^Java/|^Apache-HttpClient/|\bHeadlessChrome/|\bPhantomJS/|\bPlaywright\b|\bPuppeteer\b)`)'
       priority: 100020
       entryPoints:
         - 'websecure'
