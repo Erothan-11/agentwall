@@ -1,0 +1,254 @@
+# Copyright (c) 2026 Fran Rudes (@Erothan-11)
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""Behaviour score (0-100) for clients that are not a verified bot."""
+
+import configparser
+import ipaddress
+import math
+import os
+import re
+from collections import Counter, defaultdict
+
+from .signatures import DATA_DIR
+
+DEFAULT_BEHAVIOUR = os.path.join(DATA_DIR, "behaviour.ini")
+
+_NUM_RE = re.compile(r"\d+")
+_CHROME_RE = re.compile(r"\b(?:Chrome|CriOS)/(\d+)\.")
+_FIREFOX_RE = re.compile(r"\bFirefox/(\d+)\.")
+NON_CONTENT = ("/robots.txt", "/sitemap.xml", "/favicon.ico", "/ads.txt", "/llms.txt")
+
+
+class Config:
+    def __init__(self, weights, thresholds, bait, assets):
+        self.w = weights
+        self.t = thresholds
+        self.bait = bait
+        self.assets = assets
+
+    @property
+    def high_score(self):
+        return self.t["high_score"]
+
+
+def load_config(path=None):
+    path = path or DEFAULT_BEHAVIOUR
+    cp = configparser.ConfigParser(interpolation=None)
+    with open(path, encoding="utf-8") as f:
+        cp.read_file(f)
+    weights = {k: float(v) for k, v in cp["weights"].items()} if cp.has_section("weights") else {}
+    thresholds = {k: float(v) for k, v in cp["thresholds"].items()} if cp.has_section("thresholds") else {}
+    patterns = cp.get("bait", "patterns", fallback="")
+    bait = []
+    for line in patterns.splitlines():
+        line = line.strip()
+        if line:
+            try:
+                bait.append(re.compile(line, re.IGNORECASE))
+            except re.error as e:
+                raise ValueError("%s: bad bait pattern %r: %s" % (path, line, e))
+    assets = set(cp.get("assets", "extensions", fallback="").lower().split())
+    missing = [k for k in ("high_score", "min_requests", "min_pages") if k not in thresholds]
+    if missing:
+        raise ValueError("%s: [thresholds] is missing %s" % (path, ", ".join(missing)))
+    return Config(weights, thresholds, bait, assets)
+
+
+def network_key(ip_s):
+    """The /24 (IPv4) or /48 (IPv6) a client belongs to, or None."""
+    try:
+        ip = ipaddress.ip_address(ip_s)
+    except ValueError:
+        return None
+    prefix = 24 if ip.version == 4 else 48
+    return str(ipaddress.ip_network("%s/%d" % (ip, prefix), strict=False))
+
+
+def _ramp(x, lo, hi):
+    if hi <= lo:
+        return 1.0 if x >= hi else 0.0
+    return max(0.0, min(1.0, (x - lo) / (hi - lo)))
+
+
+def _bare_path(path):
+    return path.split("?", 1)[0].split("#", 1)[0]
+
+
+def is_asset(path, cfg):
+    p = _bare_path(path).rsplit("/", 1)[-1]
+    if "." not in p:
+        return False
+    return p.rsplit(".", 1)[-1].lower() in cfg.assets
+
+
+def _longest_run(values):
+    best, run, prev = 0, 0, None
+    for v in sorted(values):
+        run = run + 1 if prev is not None and v == prev + 1 else 1
+        best = max(best, run)
+        prev = v
+    return best
+
+
+def _sequential(pages):
+    """Longest run of consecutive numbers in the same URL position."""
+    buckets = defaultdict(set)
+    for path in pages:
+        nums = _NUM_RE.findall(path)
+        if not nums or len(nums) > 4:
+            continue
+        template = _NUM_RE.sub("N", path)
+        for i, n in enumerate(nums):
+            if len(n) <= 9:
+                buckets[(template, i)].add(int(n))
+    best, where = 0, None
+    for (template, i), vals in buckets.items():
+        run = _longest_run(vals)
+        if run > best:
+            best, where = run, (template, min(vals), max(vals))
+    return best, where
+
+
+def _outdated(ua, cfg):
+    m = _CHROME_RE.search(ua)
+    if m and int(m.group(1)) < cfg.t.get("chrome_min", 0):
+        return "Chrome %s" % m.group(1)
+    m = _FIREFOX_RE.search(ua)
+    if m and int(m.group(1)) < cfg.t.get("firefox_min", 0):
+        return "Firefox %s" % m.group(1)
+    return None
+
+
+class Score:
+    def __init__(self, score, reasons, features, scored=True):
+        self.score = score
+        self.reasons = reasons     # list of dicts: signal, points, detail
+        self.features = features
+        self.scored = scored
+
+    def as_dict(self):
+        return {"score": self.score, "scored": self.scored, "reasons": self.reasons,
+                "features": self.features}
+
+    def reason_text(self, limit=None):
+        items = self.reasons[:limit] if limit else self.reasons
+        return "; ".join(r["detail"] for r in items)
+
+
+def score_client(records, cfg, group=False):
+    """Score a list of Records from one client (or one network when group=True)."""
+    t, w = cfg.t, cfg.w
+    recs = sorted(records, key=lambda r: r.ts)
+    n = len(recs)
+    features = {"requests": n}
+    if n < t["min_requests"]:
+        return Score(0, [], features, scored=False)
+
+    signals = []
+
+    def add(name, strength, detail):
+        points = w.get(name, 0.0) * strength
+        if points > 0:
+            signals.append({"signal": name, "points": round(points, 1), "detail": detail})
+
+    epochs = [r.ts.timestamp() for r in recs]
+
+    # Rate and burstiness
+    per_minute = Counter(int(e // 60) for e in epochs)
+    peak = max(per_minute.values())
+    features["peak_per_minute"] = peak
+    add("rate", _ramp(peak, t.get("rate_low", 20), t.get("rate_high", 120)),
+        "%d requests in one minute" % peak)
+    burst, j = 0, 0
+    for i in range(n):
+        while epochs[i] - epochs[j] >= 10:
+            j += 1
+        burst = max(burst, i - j + 1)
+    features["peak_per_10s"] = burst
+    add("burst", _ramp(burst, t.get("burst_low", 5), t.get("burst_high", 25)),
+        "%d requests within 10 seconds" % burst)
+
+    # Pages versus assets
+    pages = [r for r in recs if not is_asset(r.path, cfg)]
+    assets = n - len(pages)
+    share = assets / float(n)
+    features["pages"] = len(pages)
+    features["asset_share"] = round(share, 3)
+    min_pages = t["min_pages"]
+    if len(pages) >= min_pages:
+        limit = t.get("asset_share", 0.05)
+        if share < limit:
+            add("no_assets", 1.0 - share / limit,
+                "%d pages and %d CSS/JS/image requests" % (len(pages), assets))
+
+    page_paths = [r.path for r in pages]
+    run, where = _sequential(page_paths)
+    features["sequential_run"] = run
+    if where:
+        add("sequential", _ramp(run, t.get("sequential_min_run", 5) - 1, t.get("sequential_full_run", 20)),
+            "walked %s from %d to %d (%d in a row)" % (where[0], where[1], where[2], run))
+
+    if len(pages) >= t.get("distinct_min_pages", 30):
+        ratio = len(set(page_paths)) / float(len(pages))
+        features["distinct_ratio"] = round(ratio, 3)
+        add("distinct_paths", _ramp(ratio, t.get("distinct_ratio_low", 0.85), t.get("distinct_ratio_high", 0.98)),
+            "%.0f%% of pages requested only once" % (ratio * 100))
+
+    deep = [r for r in pages if _bare_path(r.path) not in NON_CONTENT and r.path != "/"]
+    if len(deep) >= min_pages:
+        empty = sum(1 for r in deep if not r.referer)
+        ref_share = empty / float(len(deep))
+        features["no_referer_share"] = round(ref_share, 3)
+        add("no_referer", _ramp(ref_share, t.get("no_referer_low", 0.5), 1.0),
+            "%.0f%% of inner pages without Referer" % (ref_share * 100))
+
+    # User-Agent
+    empty_ua = sum(1 for r in recs if not r.ua) / float(n)
+    old = Counter(o for o in (_outdated(r.ua, cfg) for r in recs if r.ua) if o)
+    old_share = sum(old.values()) / float(n)
+    if empty_ua >= 0.5:
+        add("ua_anomaly", empty_ua, "empty User-Agent on %.0f%% of requests" % (empty_ua * 100))
+    elif old_share >= 0.5:
+        add("ua_anomaly", 0.7 * old_share, "outdated browser in User-Agent (%s)" % old.most_common(1)[0][0])
+    uas = len(set(r.ua for r in recs))
+    features["user_agents"] = uas
+    if not group:
+        add("ua_rotation", _ramp(uas, t.get("ua_rotation_low", 2), t.get("ua_rotation_high", 8)),
+            "%d different User-Agents" % uas)
+
+    # Errors
+    if n >= 10:
+        err = sum(1 for r in recs if 400 <= r.status < 500) / float(n)
+        features["error_share"] = round(err, 3)
+        add("errors", _ramp(err, t.get("error_low", 0.2), t.get("error_high", 0.6)),
+            "%.0f%% of answers were 4xx" % (err * 100))
+
+    # Bait paths
+    bait_hits = []
+    for r in recs:
+        if any(p.search(r.path) for p in cfg.bait):
+            bait_hits.append(r.path)
+    features["bait_hits"] = len(bait_hits)
+    if bait_hits:
+        uniq = list(dict.fromkeys(bait_hits))
+        more = " (+%d more)" % (len(uniq) - 3) if len(uniq) > 3 else ""
+        add("bait", 1.0, "requested bait paths: %s%s" % (", ".join(uniq[:3]), more))
+
+    # Pacing
+    if not group and n >= 11:
+        gaps = [b - a for a, b in zip(epochs, epochs[1:])]
+        mean = sum(gaps) / len(gaps)
+        if mean >= t.get("pacing_min_interval", 2):
+            sd = math.sqrt(sum((g - mean) ** 2 for g in gaps) / len(gaps))
+            cv = sd / mean
+            features["pacing_cv"] = round(cv, 3)
+            strength = 1.0 - _ramp(cv, t.get("pacing_cv_low", 0.1), t.get("pacing_cv_high", 0.5))
+            add("pacing", strength, "one request every %.0fs (+/- %.0fs)" % (mean, sd))
+            night = sum(1 for r in recs if r.ts.hour < 6) / float(n)
+            features["night_share"] = round(night, 3)
+            if strength > 0 and night >= t.get("night_share", 0.8):
+                add("night", strength, "%.0f%% of requests between 00:00 and 06:00" % (night * 100))
+
+    signals.sort(key=lambda s: -s["points"])
+    total = int(round(min(100.0, sum(s["points"] for s in signals))))
+    return Score(total, signals, features)

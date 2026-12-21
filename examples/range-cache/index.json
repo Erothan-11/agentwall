@@ -1,0 +1,29 @@
+{
+  "sources": {
+    "https://claude.com/crawling/bots.json": {
+      "fetched": "2026-12-14T00:00:00Z",
+      "file": "claude.com_crawling_bots.json",
+      "note": "test fixture with documentation addresses, not the real list",
+      "prefixes": 1
+    },
+    "https://developers.google.com/static/search/apis/ipranges/googlebot.json": {
+      "fetched": "2026-12-14T00:00:00Z",
+      "file": "developers.google.com_static_search_apis_ipranges_googlebot.json",
+      "note": "test fixture with documentation addresses, not the real list",
+      "prefixes": 2
+    },
+    "https://openai.com/chatgpt-user.json": {
+      "fetched": "2026-12-14T00:00:00Z",
+      "file": "openai.com_chatgpt-user.json",
+      "note": "test fixture with documentation addresses, not the real list",
+      "prefixes": 1
+    },
+    "https://openai.com/gptbot.json": {
+      "fetched": "2026-12-14T00:00:00Z",
+      "file": "openai.com_gptbot.json",
+      "note": "test fixture with documentation addresses, not the real list",
+      "prefixes": 2
+    }
+  },
+  "version": 1
+}
