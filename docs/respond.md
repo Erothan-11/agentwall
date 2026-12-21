@@ -115,6 +115,12 @@ exemption.
 A client with stolen credentials is exempt too. Banning by address would not
 stop it anyway: rotate the credentials. The alert is there for that case.
 
+`agentwall exposure` does not log in, so its scans are not exempted this way.
+Run it from the server itself (its own addresses are never banned) or from a
+host with a fixed address in `[safety] allowlist`; each exposure report prints
+the address the scan leaves from and the allowlist line to add. See
+[docs/exposure.md](exposure.md#from-zero-to-a-first-report).
+
 ## Internal addresses
 
 When a large share of the log comes from `172.18.0.1`, `10.x` or `127.0.0.1`,

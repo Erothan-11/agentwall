@@ -9,7 +9,7 @@ It is a check of hosts you control, not a scanner for other people's sites. It r
 
 ```
 python3 -m agentwall exposure init   HOST [--token-file FILE] [--new]
-python3 -m agentwall exposure verify URL... [--target-file FILE] [--method file|dns] [--dns-server IP] [--i-own-this]
+python3 -m agentwall exposure verify URL... [--target-file FILE] [--method file|dns] [--dns-server IP[,IP]] [--dns-public] [--i-own-this]
 python3 -m agentwall exposure scan   URL... [--config FILE] [--target-file FILE] [--rate N] [--concurrency N]
                                      [--max-requests N] [--checks LIST] [--wordpress auto|yes|no] [--traps]
                                      [--json] [-o FILE] [--fail-on LEVEL] [--events FILE]
@@ -57,7 +57,19 @@ python3 -m agentwall exposure list
      || curl -s -d "agentwall: something of www.example.com is public" https://ntfy.sh/your-topic
    ```
 
-If you also run `respond`, a scan from your own address looks exactly like what respond bans: dozens of requests for bait paths. Run it from an address in respond's `allowlist`, or expect a ban of your own scanner. With traps routed on the same site, add `--traps`: findings on trap paths are then marked as probable decoys (the trap server answers them with fake files) and lowered to `info`.
+If you also run `respond`, a scan from your own address looks exactly like what respond bans: dozens of requests for bait paths. Each report says which address the scan leaves from (found with a connected UDP socket, so no packet is sent) and what to do about it:
+
+```
+  scanning from 192.0.2.10. If 'agentwall respond' protects this site, allowlist it first:
+    [safety]
+    allowlist = 127.0.0.0/8 ::1 192.0.2.10/32
+```
+
+- **From the server itself** (the scan resolves the site to one of the server's own addresses): nothing to do. respond never bans the host's own addresses (`allow_own_addresses = yes`, the default), and the report says so. This is the easiest setup for a shop whose office address changes.
+- **From a host with a fixed address** (a second VPS, a monitoring box): put that address in respond's `[safety] allowlist`, as printed.
+- **From an office or home connection** (a private address behind a router whose public address changes): the report says the site sees the router's public address, not the one printed. Allowlisting it only works until the ISP hands out another one, and the old one then stays exempt for someone else. Prefer one of the two options above; if you must scan from there, add the current public address for the scan and remove it afterwards. See [docs/respond.md](respond.md#your-own-staff-pos-and-apps) for why respond follows logins instead of office addresses.
+
+With traps routed on the same site, add `--traps`: findings on trap paths are then marked as probable decoys (the trap server answers them with fake files) and lowered to `info`.
 
 ## Ownership
 
@@ -66,7 +78,7 @@ Every host has to prove control before the first request of a scan:
 | Method | What the operator does | What is checked |
 |---|---|---|
 | `file` | serves `/.well-known/agentwall-<token>.txt` containing the token | one GET to that path, on the same address the scan will use; over HTTPS the certificate must be valid (except for lab addresses) |
-| `dns` | adds a TXT record `agentwall-verify=<token>` on the host or on `_agentwall.<host>` | a UDP DNS query to `--dns-server`, `[exposure] dns_server` or the first `nameserver` of `/etc/resolv.conf` |
+| `dns` | adds a TXT record `agentwall-verify=<token>` on the host or on `_agentwall.<host>` | a DNS query (UDP, TCP when the answer is truncated) to each resolver in turn until one has the record: `--dns-server` or `[exposure] dns_server` (a comma or space separated list), otherwise every `nameserver` of `/etc/resolv.conf` or, on Windows, the DNS servers `ipconfig /all` lists; `--dns-public` (or `dns_public = yes`) adds 1.1.1.1, 9.9.9.9 and 8.8.8.8 after them |
 | `lab` / `--i-own-this` | nothing | only accepted when every address of the host is loopback, private (RFC 1918, CGNAT, ULA) or link-local |
 
 The token is 32 random hex characters made by `exposure init` and kept in the token file (mode 600). A target file can name the method and token per host, so the scan runs where the token file is not:
@@ -88,7 +100,7 @@ agentwall exposure 0.1.0
 
 The host name is resolved once. The proof and every request of the scan go to that address, with the real `Host` header and TLS server name, so a DNS change between the proof and the scan cannot point the scan somewhere else. Only the site root is checked: a path in the URL is ignored.
 
-The DNS client is a few dozen lines of standard library code. It asks one resolver over UDP and reads TXT answers; it does not follow truncation to TCP, so very large TXT sets may not be seen. When no resolver is known (Windows without `--dns-server`), use the file method.
+The DNS client is a short piece of standard library code. It reads TXT answers over UDP and asks again over TCP when the answer is truncated (RFC 7766), so a host with many TXT records (SPF, site verifications) is still read. Resolvers are asked in order; when the first one does not have the record yet (a new record still cached as missing) the next one is tried, and a refusal lists what each resolver answered. Public resolvers are only asked with `--dns-public`: by default the query, which names your host, goes only to the resolvers you already use. The Windows resolver list is parsed from `ipconfig /all` in any display language (it looks for addresses, not labels) and skips the `fec0:0:0:ffff::` placeholders.
 
 ## Politeness and safety
 
@@ -119,8 +131,11 @@ The catalogue is [signatures/exposure.ini](../signatures/exposure.ini). Paths of
 | wordpress | `xmlrpc.php` enabled, REST user listing, `?author=1` redirect, `wp-cron.php` open to anyone | medium / low |
 | headers | missing HSTS (HTTPS only), `X-Content-Type-Options`, `X-Frame-Options` or CSP `frame-ancestors`, `Referrer-Policy`, `Content-Security-Policy` | low / info |
 | tls | certificate not valid, or expiring: under 21 days medium, 7 days high, expired critical | info to critical |
+| apps (in versions) | self-hosted applications and edge appliances recognised from their own pages: Drupal, Joomla, Magento, PrestaShop, Moodle, Nextcloud, phpMyAdmin, Grafana, Jenkins, GitLab, Confluence, Jira, Exchange OWA, Ivanti Connect Secure, FortiGate SSL-VPN, NetScaler Gateway, GlobalProtect | info; appliance login pages medium |
 
-WordPress checks run when the home page looks like WordPress (`--wordpress auto`), always (`yes`) or never (`no`). Each finding comes with a fix hint: an nginx line, an Apache line, a WordPress setting or a plain instruction (rotate the secrets, move backups out of the document root).
+WordPress checks run when the home page looks like WordPress (`--wordpress auto`), always (`yes`) or never (`no`).
+
+The application fingerprints are in [signatures/apps.ini](../signatures/apps.ini): for each application a few paths it always serves (a login page, `CHANGELOG.txt`, `/api/health`, `/login`, a version file), a pattern that must match the answer, and where present a pattern for the version (a generator tag, a header such as `X-Jenkins`, a JSON field). Each distinct path is requested once with a plain GET, the home page is reused for `/`, and the soft-404 baseline applies. A recognised application is reported with its version when the page gives one, and the JSON carries it as a component of type `app` that `vpatch check --exposure REPORT` matches against OSV, the curated rules and CISA KEV. Appliance login pages (Exchange, Ivanti, FortiGate, NetScaler, GlobalProtect) are medium on their own: they are what mass exploitation goes for first, only the vendor can patch them, and they rarely need to be open to the whole Internet. Each finding comes with a fix hint: an nginx line, an Apache line, a WordPress setting or a plain instruction (rotate the secrets, move backups out of the document root).
 
 ## Privacy: no secret values, ever
 
@@ -143,6 +158,8 @@ agentwall exposure 0.1.0
 
 http://127.0.0.1:9666 (127.0.0.1), WordPress
   119 requests, verified by file /.well-known/agentwall-0123456789abcdef0123456789abcdef.txt
+  scanning from 127.0.0.1, the site's own address: respond never bans this host's addresses
+  (allow_own_addresses = yes, the default), so nothing to allowlist.
   critical /backup.sql 200 93B  database dump is public
            first line: -- MySQL dump ***  Distrib *** (2 lines read)
            evidence sha256:fbe4ea6404c4aea1, application/octet-stream
@@ -210,6 +227,8 @@ Listing rules deny only the directory index (`/wp-content/uploads/` itself), not
 | 1 | a finding at `--fail-on` or above | |
 | 2 | a host refused (no proof, failed proof, public address with `--i-own-this`), or a bad configuration | a host refused |
 
+A refused host is never scanned, even when other hosts of the same run were: the run still exits 2, and stderr says `agentwall exposure: 1 of 3 target(s) refused (not verified, not scanned); exit 2`, so a cron job does not mistake a scan that did not happen for a clean one.
+
 ## Limitations
 
 - It sees what a visitor sees. A file that exists but is denied (403) or hidden behind a WAF is not reported, which is the point, but a WAF that blocks the scanner's address can hide real exposures. Scan from an address the WAF lets through.
@@ -217,5 +236,6 @@ Listing rules deny only the directory index (`/wp-content/uploads/` itself), not
 - Plugin and theme versions from `readme.txt` and `style.css` are what the author published in the file, not necessarily the code that runs. `vpatch` marks them as lower confidence; WP-CLI is the reliable inventory.
 - Only plugins and themes referenced by the home page are looked at. Plugins that load nothing on the front end stay invisible from outside.
 - `xmlrpc.php` is reported enabled when it answers the GET with its usual message; whether system.multicall is available would need a POST, which exposure never sends.
-- The DNS proof uses UDP only and one resolver. Over HTTPS the file proof needs a valid certificate on public addresses.
+- The DNS proof sees what your resolvers see: a record added a minute ago may still be cached as missing (wait for the negative TTL, or name the zone's authoritative server with `--dns-server`). It does not validate DNSSEC. Over HTTPS the file proof needs a valid certificate on public addresses.
+- Application fingerprints recognise the usual installs. A reverse proxy that rewrites the pages, a theme that hides the generator tag, or a login page moved elsewhere hides the application; versions are only reported where the application publishes them, and appliances usually do not.
 - Security headers are only checked on the home page, and only for presence, not for their values.

@@ -82,7 +82,7 @@ Account takeover and checkout abuse no longer look like bots to classic tools. `
 If exploitation takes hours, patching weekly is too slow.
 
 - **exposure.** Scans your own sites from the outside for the things agents look for first: `.env`, `.git`, backups, debug endpoints, admin panels, version leaks, open directory listings. Uses the same bait list as `traps`.
-- **vpatch.** Inventories installed software (WordPress core, plugins and themes through WP-CLI first; packages and containers later), matches it against public vulnerability feeds (CISA KEV, EPSS, CMS vulnerability databases), and within minutes of a match generates a temporary virtual patch: deny rules for the vulnerable endpoint in nginx, Traefik or OWASP CRS/Coraza, plus an alert and, if configured, a safe update through [wp-safe-update](https://github.com/Erothan-11/wp-safe-update). Rules expire once the version is fixed.
+- **vpatch.** Inventories installed software (WordPress core, plugins and themes through WP-CLI; OS packages, lock files, SBOMs, container images and self-hosted applications), matches it against public vulnerability feeds (CISA KEV, EPSS, CMS vulnerability databases, OSV.dev), and within minutes of a match generates a temporary virtual patch: deny rules for the vulnerable endpoint in nginx, Traefik or OWASP CRS/Coraza, plus an alert and, if configured, a safe update through [wp-safe-update](https://github.com/Erothan-11/wp-safe-update). Rules expire once the version is fixed.
 
 ### 3.5 Hosts: `host`
 
