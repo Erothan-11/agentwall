@@ -91,6 +91,8 @@ Reference: [docs/host.md](docs/host.md).
 
 - Offline MCP and agent configuration auditor: never executes servers, sends nothing; pins tool description hashes, flags injection patterns, dangerous flags, broad access and secrets; maps findings to OWASP Agentic Top 10 and MITRE ATLAS.
 - keywatch: usage and spend alarms for AI provider keys, detection of leaked keys.
+  - Done: `keywatch scan` with offline detectors for 15 providers (OpenAI incl. project, service account and admin keys, Anthropic incl. admin keys, Google/Gemini, Mistral, Groq, xAI, DeepSeek, OpenRouter, Hugging Face, Replicate, Together, Perplexity, Cohere, Azure OpenAI with its endpoint, AWS Bedrock) over files, directories, git history, staged changes, container image tars and logs; entropy, character class, placeholder and context checks; redacted output only (prefix, last four, SHA-256 digest) in every format; inline allow, baseline, SARIF 2.1.0, pre-commit hook; `--verify-own` for keys listed by digest, read-only endpoints, mocked in tests. `keywatch usage` with OpenAI, Anthropic and Google export parsing, OpenAI organization usage/costs and Anthropic usage_report/cost_report polling, sqlite state, budget, spike, token volume, quiet hours, new key/project/model and retired key alarms, alerted once. `keywatch logs` for keys in access logs and event files, with `--follow`.
+  - Still open: the newer Anthropic Usage and Cost Analytics API; checking console CSV exports against real downloads; live runs of the admin API clients and `--verify-own`; keys split or encoded across lines; per-project budgets.
 
 ## Phase 9 - decoys
 
