@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Fran Rudes (@Erothan-11)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Hook for the pre-commit framework (https://pre-commit.com): see docs/keywatch.md.
+- id: agentwall-keywatch
+  name: AI provider keys (agentwall keywatch)
+  entry: contrib/keywatch/pre-commit
+  language: script
+  pass_filenames: false
+  always_run: true
