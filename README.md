@@ -47,7 +47,7 @@ Details: [docs/threat-model.md](docs/threat-model.md).
 | 4 | `respond` | Daemon that tails logs, combines scores, policy, trap hits and canary callbacks, and bans with TTLs and reasons. Implemented so far: `respond run/status/bans/ban/unban/explain/replay/sync/resume`; incremental sliding windows per client and per /24 or /48; rules with escalation 1h, 6h, 1d, 1w; safety rails (report-only by default, allowlist and private ranges, verified bots never banned, minimum evidence, width limits, circuit breaker, pardon after unban, SSH lockout guard, dry run for every backend); sqlite state; backends for nftables, ipset/iptables (Docker aware), fail2ban, CrowdSec, nginx, wp-probe-guard, Cloudflare IP Lists and webhooks; ntfy/webhook/mail alerts | in progress |
 | 5 | `exposure` + `vpatch` | Outside-in scan of your own sites for what agents look for first; virtual patches generated within minutes when installed software matches a known exploited vulnerability. Implemented so far: `exposure init/verify/scan/list` with ownership proof (well-known file or DNS TXT; private addresses only without one), 31 checks reusing the trap bait list, soft-404 baseline, rate and request caps, fingerprints that never hold secret values, fix hints, events and deny rules; `vpatch inventory/update/check/rules/apply/status/expire` with WP-CLI, file and passive inventories, CISA KEV, FIRST EPSS and Wordfence Intelligence feeds, KEV > EPSS > CVSS priority, curated endpoint rules compiled to nginx, Apache, Traefik, ModSecurity/Coraza, Cloudflare and a WordPress mu-plugin with expiry, validation and rollback, alerts and an opt-in wp-safe-update hook; OS packages, lock files, SBOMs, container images and self-hosted applications matched against OSV.dev with per-ecosystem version rules, and app fingerprints in `exposure` | in progress |
 | 6 | `guard` | Scoring of login, signup, password reset, coupons and checkout against credential stuffing, spraying, card testing, fake accounts and account takeover. Implemented so far: `guard analyse/watch/explain/status/purge/hash`; HMAC pseudonyms only, with retention; staff and POS exempt; never a ban on a single-account signal; `guard` and `guard-net` signals for respond (opt-in high confidence); WordPress/WooCommerce bridge plugin that records outcomes and applies delay, challenge, second factor or block | in progress |
-| 7 | `host` | Honeytokens on servers, agent-on-host detection (AI API egress, AI CLIs with permission bypass flags, agent config changes), backup integrity | planned |
+| 7 | `host` | Honeytokens on servers, agent-on-host detection (AI API egress, AI CLIs with permission bypass flags, agent config changes), backup integrity. Implemented so far: `host honey plant/remove/check/watch` (decoy credential files, dry run until `--apply`, never over existing files, manifest, auditd or inotify with a stat fallback), `host rules` for auditd, `host enum` (recon bursts from auditd, shell history and process accounting, redacted evidence), `host agents` (AI CLIs with bypass flags or unexpected parents from /proc and audit, AI API egress from DNS logs, /proc/net/tcp and ss), `host configs baseline/check` (agent and MCP configs: new servers, new commands, approvals disabled), `host scan` for cron; report only | in progress |
 | 8 | `mcp-audit` + `keywatch` | Offline MCP and agent configuration auditor with tool description pinning; spend and leak alarms for AI API keys | planned |
 | 9 | `decoys` | Network and OT decoy services with LLM agent detection; fake MCP servers | planned |
 | 10 | `guardrails` | Runtime controls for in-house agents: tool allowlists, egress allowlist, untrusted content marking, audit trail | planned |
@@ -334,6 +334,18 @@ python3 -m agentwall guard watch    -c /etc/agentwall/guard.ini      # events fo
 python3 -m agentwall guard explain  account:alice@example.org
 ```
 
+### host
+
+Looks at the server itself: honeytoken credential files watched with auditd or inotify, bursts of recon commands on a shell, AI CLIs started with approvals off or by a web server, cron or a container's PID 1, egress to AI APIs, and changes to agent and MCP configs. It is a detector: it never stops a process or changes the system, and the only writes outside its own state (planting decoys, an auditd rules file) need `--apply`. Command lines and config values are redacted before they are kept. Full guide, deployment with auditd, false positives and limits: [docs/host.md](docs/host.md).
+
+```
+python3 -m agentwall host honey plant /root /home/deploy --apply    # without --apply: the plan
+python3 -m agentwall host rules -o agentwall.rules --apply          # then install it in /etc/audit/rules.d
+python3 -m agentwall host configs baseline
+python3 -m agentwall host scan -c /etc/agentwall/host.ini --since 15m --emit /var/log/agentwall/host.jsonl
+python3 -m agentwall host enum --audit-log examples/host-audit.log  # the sample: one scripted burst
+```
+
 ## Example output
 
 The sample log in `examples/` is synthetic and can be rebuilt with `python3 tests/make_sample_log.py`. It is one day of a small shop: 70 people browsing with all their assets, GPTBot, ClaudeBot and Googlebot from inside their ranges, a fake GPTBot and a fake Googlebot, a `python-requests` scraper walking `?page=`, a browser-looking client probing for `.env` files once a minute at night, and a scraper spread over 18 IPv6 addresses. `examples/range-cache/` holds range lists built from the test fixtures (documentation addresses, not the real lists), so the example works offline. The warning in the output is expected: that cache has a fixed date.
@@ -421,6 +433,7 @@ With real traffic, run `update-ranges` first and drop `--cache-dir`.
 | `respond ban`, `unban`, `sync` | done on every backend | a backend failed (the ban is still recorded) | error, including a configuration refused by the SSH lockout guard |
 | `exposure scan` | every host verified, nothing at `--fail-on` (high) or above | a finding at `--fail-on` or above | a host refused (no ownership proof) or error |
 | `vpatch check` | no match at `--fail-on` (high) or above | a match at `--fail-on` or above | error |
+| `host enum`, `agents`, `configs check`, `honey check`, `scan` | nothing at `--fail-on` (medium) or above | a finding at `--fail-on` or above | error |
 | `vpatch apply`, `expire` | done, or dry run | written but the reload failed | a test command failed and the files were restored, or error |
 
 Exit 1 is meant for cron and monitoring: run `detect` on yesterday's log and alert when it returns 1.
@@ -443,6 +456,7 @@ The suite builds its own fixture logs (every supported format, gzip, stdin) and 
 - Policy builds are a snapshot: spoofers and high scores found after the build need a new build, or `respond` to ban them live. Apache limits are only marked, `challenge` and `tarpit` need the trap server (`policy build --traps`; without it servers answer 429), and the Cloudflare output is not checked against the API. More in [docs/policy.md](docs/policy.md#limitations).
 - `exposure` requests a fixed list of paths and only sees what a visitor sees; plugin versions from `readme.txt` can lag behind the code. `vpatch` sees only what the inventory lists (vendored or hand-built code is invisible), its curated endpoint rules are few (17), and nginx, Apache, Traefik and Cloudflare do not see request bodies (ModSecurity/Coraza and the WordPress mu-plugin do). See [docs/exposure.md](docs/exposure.md#limitations) and [docs/vpatch.md](docs/vpatch.md#limitations).
 - `guard` sees accounts only through its bridge (WordPress/WooCommerce for now, or any platform that writes the same events); from access logs alone it reports failed logins per address, never per account. There is no geolocation. See [docs/guard.md](docs/guard.md#limits).
+- `host` detects after the fact and never prevents: root on the host can stop auditd and avoid the decoys, agents that work inside one interpreter leave no exec records, and egress through a proxy or DoH is not seen. Live auditd and inotify were not part of the test runs. See [docs/host.md](docs/host.md#limits).
 - Traps and canary tokens only see what reaches them: an acknowledgement proves an agent, its absence proves nothing, and a fake key used against the real provider is invisible here. See [docs/traps.md](docs/traps.md#limitations) and [docs/canary.md](docs/canary.md#types-and-what-each-one-can-detect).
 
 ## Related tools

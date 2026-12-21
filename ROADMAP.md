@@ -78,9 +78,12 @@ Reference: [docs/guard.md](docs/guard.md).
 
 ## Phase 7 - host
 
-- Honeytokens on servers with auditd or inotify watches.
-- Detection of fast automated enumeration on a shell.
-- Agent-on-host detection: AI API egress from servers, AI CLIs started with permission bypass flags or by unexpected parents, changes to agent configs and MCP manifests.
+Reference: [docs/host.md](docs/host.md).
+
+- Honeytokens on servers with auditd or inotify watches. Done: `host honey plant/remove/check/watch` with seven decoys (AWS credentials, .env, SSH key, wp-config backup, kubeconfig, git credentials, agent MCP config), placeholder values marked `agentwall-honeytoken-<id>` or canary tokens with the registry; plan by default, `--apply` to create, O_EXCL and no symlinks or paths outside the named directories, backdated times, a manifest so removal deletes only unchanged files; reads from the audit log (key or PATH records, with exe, uid, auid, session), inotify through ctypes, or access times; `host rules` prints the auditd rules and writes them only with `--apply`, never under /etc/audit without a flag.
+- Detection of fast automated enumeration on a shell. Done: `host enum` from auditd EXECVE, timestamped bash/zsh history and acct v3 process accounting; sessions by audit session or by parent; recon categories, machine-speed and regular timing, sensitive commands and directory sweeps over a sliding window, thresholds in host.ini; wrappers and pipelines counted once; evidence redacted (passwords, tokens, bearer headers, URL credentials, key shapes), asserted by the tests.
+- Agent-on-host detection: AI API egress from servers, AI CLIs started with permission bypass flags or by unexpected parents, changes to agent configs and MCP manifests. Done: 12 agents and runtimes with their bypass flags in `signatures/host.ini`, found in /proc (including under node or python) and audit EXECVE, scored up for service users and web server, PHP-FPM, cron or container init parents; 32 AI API host patterns matched in dnsmasq, BIND, Unbound and systemd-resolved logs, /proc/net/tcp(6) with socket owners and `ss -tnp` output, with allowlists; `host configs baseline/check` over 32 config locations (JSON with comments, TOML, YAML) keeping only MCP, command, permission and env keys with secrets as digests, reporting new and changed MCP servers, new commands, disabled approvals and broad allow entries; `host-*` events, `--fail-on`, alerts through the respond notifier, `host scan` for cron.
+- Still open: a live run with auditd and inotify on a real server (the tests use a sample audit log, fake /proc trees and the polling path), weeks of report-only use to tune the recon thresholds against real admins and configuration management, eBPF or fanotify for the actor of an inotify read, environment-based bypasses (GOOSE_MODE and the like) without reading process environments, and DoH or proxy egress.
 - Backup integrity: known-good hashes, offline or immutable copy, alerts on unexpected admin users or scheduled tasks inside backups.
 
 ## Phase 8 - mcp-audit and keywatch
