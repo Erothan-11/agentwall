@@ -61,7 +61,7 @@ class AllowlistHint(Base):
             code, out, _err = self.scan(site, "--checks", "env")
             self.assertEqual(code, 0, out)
             self.assertIn("scanning from 127.0.0.1", out)
-            self.assertIn("allowlist = 127.0.0.0/8 ::1 127.0.0.1/32", out)
+            self.assertIn("the site's own address", out)          # scanning a host from itself
         finally:
             site.close()
 
@@ -69,6 +69,7 @@ class AllowlistHint(Base):
         lines = ownership.allowlist_hint("192.168.1.20", "203.0.113.10")
         self.assertIn("router's public address", lines[0])
         self.assertEqual(ownership.allowlist_hint(None, "203.0.113.10"), [])
+        self.assertIn("allow_own_addresses", " ".join(ownership.allowlist_hint("203.0.113.10", "203.0.113.10")))
         self.assertIn("2001:db8::5/128", ownership.allowlist_hint("2001:db8::5", "2001:db8::1")[-1])
 
 

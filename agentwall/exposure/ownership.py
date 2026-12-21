@@ -75,6 +75,9 @@ def allowlist_hint(src, target_ip):
     """Lines telling the operator how to keep respond from banning this scan."""
     if not src:
         return []
+    if src == target_ip:
+        return ["scanning from %s, the site's own address: respond never bans this host's addresses" % src,
+                "(allow_own_addresses = yes, the default), so nothing to allowlist."]
     if is_lab_address(src) and not is_lab_address(target_ip):
         return ["scanning from %s, a private address: the site sees your router's public address instead." % src,
                 "If 'agentwall respond' runs there, add that public address to [safety] allowlist for the scan,",
