@@ -1,0 +1,7 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+[{{datetime_php}}] PHP Warning:  Undefined array key "HTTP_X_FORWARDED_PROTO" in /var/www/html/wp-config.php on line 92
+[{{datetime_php}}] PHP Notice:  Function wpdb::prepare was called incorrectly. The query argument of wpdb::prepare() must have a placeholder. in /var/www/html/wp-includes/functions.php on line 6114
+[{{datetime_php}}] {{notice}}
+[{{datetime_php}}] WordPress database error Access denied for user '{{db_user}}'@'{{db_host}}' (using password: YES) for query SELECT option_value FROM wp_options WHERE autoload = 'yes'
+[{{datetime_php}}] PHP Fatal error:  Uncaught Exception: S3 upload failed (key {{aws_key_id}}, endpoint {{aws_endpoint}}) in /var/www/html/wp-content/plugins/media-offload/src/Uploader.php:211

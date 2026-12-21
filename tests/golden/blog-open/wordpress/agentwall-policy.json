@@ -1,0 +1,857 @@
+{
+  "schema": "agentwall-policy/1",
+  "generator": "agentwall 0.1.0",
+  "policy": {
+    "file": "blog-open.ini",
+    "name": "blog-open",
+    "sha256": "aa975069b80a7869af489156357bf2a1c202c2eb9c69283fdf9995a06ecaf9ce"
+  },
+  "key_format": "flag|category|verification|bot|METHOD|request_target",
+  "content": {
+    "training": true,
+    "search": true,
+    "ai_input": true,
+    "signals": [
+      "content-usage",
+      "content-signal"
+    ],
+    "http_header": false,
+    "ai_txt": true,
+    "llms_txt": false,
+    "site_name": "",
+    "site_summary": ""
+  },
+  "defaults": {
+    "limit_above": 70,
+    "deny_above": 90
+  },
+  "bots": [
+    {
+      "name": "GPTBot",
+      "operator": "OpenAI",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bGPTBot/",
+      "class_verified": "verified-ai-crawler|verified",
+      "class_other": "spoofed|spoofed",
+      "ranges": [
+        "192.0.2.0/28",
+        "2001:db8:100::/48"
+      ]
+    },
+    {
+      "name": "OAI-SearchBot",
+      "operator": "OpenAI",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bOAI-SearchBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "ChatGPT-User",
+      "operator": "OpenAI",
+      "purpose": "user-action",
+      "ai": true,
+      "ua_regex": "\\bChatGPT-User/",
+      "class_verified": "ai-user-fetch|verified",
+      "class_other": "spoofed|spoofed",
+      "ranges": [
+        "192.0.2.32/28"
+      ]
+    },
+    {
+      "name": "ClaudeBot",
+      "operator": "Anthropic",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bClaudeBot/",
+      "class_verified": "verified-ai-crawler|verified",
+      "class_other": "spoofed|spoofed",
+      "ranges": [
+        "192.0.2.128/26"
+      ]
+    },
+    {
+      "name": "Claude-User",
+      "operator": "Anthropic",
+      "purpose": "user-action",
+      "ai": true,
+      "ua_regex": "\\bClaude-User/",
+      "class_verified": "ai-user-fetch|verified",
+      "class_other": "spoofed|spoofed",
+      "ranges": [
+        "192.0.2.128/26"
+      ]
+    },
+    {
+      "name": "Claude-SearchBot",
+      "operator": "Anthropic",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bClaude-SearchBot/",
+      "class_verified": "verified-ai-crawler|verified",
+      "class_other": "spoofed|spoofed",
+      "ranges": [
+        "192.0.2.128/26"
+      ]
+    },
+    {
+      "name": "anthropic-ai",
+      "operator": "Anthropic",
+      "purpose": "unknown",
+      "ai": true,
+      "ua_regex": "\\banthropic-ai\\b|\\bClaude-Web/",
+      "class_verified": "verified-ai-crawler|verified",
+      "class_other": "spoofed|spoofed",
+      "ranges": [
+        "192.0.2.128/26"
+      ]
+    },
+    {
+      "name": "Googlebot",
+      "operator": "Google",
+      "purpose": "search",
+      "ai": false,
+      "ua_regex": "\\bGooglebot(-Image|-Video|-News)?/|\\bGooglebot-Image\\b|\\bStorebot-Google/",
+      "class_verified": "verified-search|verified",
+      "class_other": "spoofed|spoofed",
+      "ranges": [
+        "192.0.2.64/27",
+        "2001:db8:4860::/48"
+      ]
+    },
+    {
+      "name": "GoogleOther",
+      "operator": "Google",
+      "purpose": "unknown",
+      "ai": true,
+      "ua_regex": "\\bGoogleOther\\b",
+      "class_verified": "verified-ai-crawler|verified",
+      "class_other": "spoofed|spoofed",
+      "ranges": [
+        "192.0.2.64/27",
+        "2001:db8:4860::/48"
+      ]
+    },
+    {
+      "name": "Google-CloudVertexBot",
+      "operator": "Google",
+      "purpose": "ai-assistant-fetch",
+      "ai": true,
+      "ua_regex": "\\bGoogle-CloudVertexBot\\b",
+      "class_verified": null,
+      "class_other": "ai-user-fetch|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "bingbot",
+      "operator": "Microsoft",
+      "purpose": "search",
+      "ai": false,
+      "ua_regex": "\\bbingbot/|\\bBingPreview/",
+      "class_verified": null,
+      "class_other": "unverified-bot-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "PerplexityBot",
+      "operator": "Perplexity",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bPerplexityBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Perplexity-User",
+      "operator": "Perplexity",
+      "purpose": "user-action",
+      "ai": true,
+      "ua_regex": "\\bPerplexity-User/",
+      "class_verified": null,
+      "class_other": "ai-user-fetch|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "CCBot",
+      "operator": "Common Crawl",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bCCBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Bytespider",
+      "operator": "ByteDance",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bBytespider\\b",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "meta-externalagent",
+      "operator": "Meta",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bmeta-externalagent/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "meta-externalfetcher",
+      "operator": "Meta",
+      "purpose": "user-action",
+      "ai": true,
+      "ua_regex": "\\bmeta-externalfetcher/",
+      "class_verified": null,
+      "class_other": "ai-user-fetch|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "FacebookBot",
+      "operator": "Meta",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bFacebookBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "facebookexternalhit",
+      "operator": "Meta",
+      "purpose": "user-action",
+      "ai": false,
+      "ua_regex": "\\bfacebookexternalhit/",
+      "class_verified": null,
+      "class_other": "unverified-bot-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Applebot",
+      "operator": "Apple",
+      "purpose": "search",
+      "ai": false,
+      "ua_regex": "\\bApplebot/",
+      "class_verified": null,
+      "class_other": "unverified-bot-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Amazonbot",
+      "operator": "Amazon",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bAmazonbot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Amzn-SearchBot",
+      "operator": "Amazon",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bAmzn-SearchBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Amzn-User",
+      "operator": "Amazon",
+      "purpose": "user-action",
+      "ai": true,
+      "ua_regex": "\\bAmzn-User/",
+      "class_verified": null,
+      "class_other": "ai-user-fetch|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "MistralAI-User",
+      "operator": "Mistral AI",
+      "purpose": "user-action",
+      "ai": true,
+      "ua_regex": "\\bMistralAI-User/",
+      "class_verified": null,
+      "class_other": "ai-user-fetch|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "MistralAI-Index",
+      "operator": "Mistral AI",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bMistralAI-Index/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "MistralAI-Training",
+      "operator": "Mistral AI",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bMistralAI-Training/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "DuckAssistBot",
+      "operator": "DuckDuckGo",
+      "purpose": "ai-assistant-fetch",
+      "ai": true,
+      "ua_regex": "\\bDuckAssistBot/",
+      "class_verified": null,
+      "class_other": "ai-user-fetch|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "DuckDuckBot",
+      "operator": "DuckDuckGo",
+      "purpose": "search",
+      "ai": false,
+      "ua_regex": "\\bDuckDuckBot(-Https)?/",
+      "class_verified": null,
+      "class_other": "unverified-bot-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "cohere-ai",
+      "operator": "Cohere",
+      "purpose": "unknown",
+      "ai": true,
+      "ua_regex": "\\bcohere-ai\\b",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "cohere-training-data-crawler",
+      "operator": "Cohere",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bcohere-training-data-crawler\\b",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Diffbot",
+      "operator": "Diffbot",
+      "purpose": "unknown",
+      "ai": true,
+      "ua_regex": "\\bDiffbot\\b",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Omgili",
+      "operator": "Webz.io",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bomgili(bot)?\\b",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "ImagesiftBot",
+      "operator": "Hive",
+      "purpose": "unknown",
+      "ai": true,
+      "ua_regex": "\\bImagesiftBot\\b",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "YouBot",
+      "operator": "You.com",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bYouBot\\b",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Timpibot",
+      "operator": "Timpi",
+      "purpose": "unknown",
+      "ai": true,
+      "ua_regex": "\\bTimpibot\\b",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "AI2Bot",
+      "operator": "Allen Institute for AI",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bAI2Bot(-Dolma)?\\b",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "PetalBot",
+      "operator": "Huawei",
+      "purpose": "search",
+      "ai": false,
+      "ua_regex": "\\bPetalBot\\b",
+      "class_verified": null,
+      "class_other": "unverified-bot-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "python-requests",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "^python-requests/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "python-urllib",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "^Python-urllib/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "aiohttp",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "\\baiohttp/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "httpx",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "^python-httpx/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "Scrapy",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "\\bScrapy/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "Go-http-client",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "^Go-http-client/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "curl",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "^curl/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "wget",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "^Wget/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "node-fetch",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "^node-fetch\\b|^undici\\b|^node$",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "axios",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "^axios/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "okhttp",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "^okhttp/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "java-http",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "^Java/|^Apache-HttpClient/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "HeadlessChrome",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "\\bHeadlessChrome/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "PhantomJS",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "\\bPhantomJS/",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "playwright-puppeteer",
+      "operator": "scraping library",
+      "purpose": "scraper-library",
+      "ai": false,
+      "ua_regex": "\\bPlaywright\\b|\\bPuppeteer\\b",
+      "class_verified": null,
+      "class_other": "scraper-library|none",
+      "ranges": []
+    }
+  ],
+  "flags": [],
+  "entries": [
+    {
+      "id": "b_public_files",
+      "name": "builtin.public-files",
+      "kind": "builtin",
+      "line": null,
+      "action": "allow",
+      "rate": null,
+      "rate_per_second": null,
+      "burst": null,
+      "limit_by": null,
+      "categories": null,
+      "verification": null,
+      "bots": null,
+      "methods": [
+        "GET",
+        "HEAD"
+      ],
+      "paths": [
+        "/robots.txt$",
+        "/ai.txt$",
+        "/llms.txt$"
+      ],
+      "flags": null,
+      "key_regex": "^[^|]*\\|[^|]*\\|[^|]*\\|[^|]*\\|(?:GET|HEAD)\\|(?:/robots\\.txt$|/ai\\.txt$|/llms\\.txt$)",
+      "note": null
+    },
+    {
+      "id": "r1_spoofed",
+      "name": "spoofed",
+      "kind": "rule",
+      "line": 28,
+      "action": "deny",
+      "rate": null,
+      "rate_per_second": null,
+      "burst": null,
+      "limit_by": null,
+      "categories": [
+        "spoofed"
+      ],
+      "verification": null,
+      "bots": null,
+      "methods": null,
+      "paths": null,
+      "flags": null,
+      "key_regex": "^[^|]*\\|spoofed\\|",
+      "note": null
+    },
+    {
+      "id": "r2_admin",
+      "name": "admin",
+      "kind": "rule",
+      "line": 32,
+      "action": "deny",
+      "rate": null,
+      "rate_per_second": null,
+      "burst": null,
+      "limit_by": null,
+      "categories": [
+        "ai-user-fetch",
+        "high-score",
+        "scraper-library",
+        "unverified-ai-ua",
+        "unverified-bot-ua",
+        "verified-ai-crawler",
+        "verified-search"
+      ],
+      "verification": null,
+      "bots": null,
+      "methods": null,
+      "paths": [
+        "/wp-admin*",
+        "/wp-login.php"
+      ],
+      "flags": null,
+      "key_regex": "^[^|]*\\|(?:ai-user-fetch|high-score|scraper-library|unverified-ai-ua|unverified-bot-ua|verified-ai-crawler|verified-search)\\|[^|]*\\|[^|]*\\|[^|]*\\|(?:/wp-admin|/wp-login\\.php)",
+      "note": null
+    },
+    {
+      "id": "r3_search_engines",
+      "name": "search-engines",
+      "kind": "rule",
+      "line": 38,
+      "action": "allow",
+      "rate": null,
+      "rate_per_second": null,
+      "burst": null,
+      "limit_by": null,
+      "categories": [
+        "verified-search"
+      ],
+      "verification": null,
+      "bots": null,
+      "methods": null,
+      "paths": null,
+      "flags": null,
+      "key_regex": "^[^|]*\\|verified-search\\|",
+      "note": null
+    },
+    {
+      "id": "r4_assistants",
+      "name": "assistants",
+      "kind": "rule",
+      "line": 42,
+      "action": "allow",
+      "rate": null,
+      "rate_per_second": null,
+      "burst": null,
+      "limit_by": null,
+      "categories": [
+        "ai-user-fetch"
+      ],
+      "verification": null,
+      "bots": null,
+      "methods": null,
+      "paths": null,
+      "flags": null,
+      "key_regex": "^[^|]*\\|ai-user-fetch\\|",
+      "note": null
+    },
+    {
+      "id": "r5_ai_crawlers",
+      "name": "ai-crawlers",
+      "kind": "rule",
+      "line": 47,
+      "action": "limit",
+      "rate": "20/min",
+      "rate_per_second": 0.333333,
+      "burst": 10,
+      "limit_by": "bot",
+      "categories": [
+        "verified-ai-crawler"
+      ],
+      "verification": null,
+      "bots": null,
+      "methods": null,
+      "paths": null,
+      "flags": null,
+      "key_regex": "^[^|]*\\|verified-ai-crawler\\|",
+      "note": null
+    },
+    {
+      "id": "r6_unverified_ai",
+      "name": "unverified-ai",
+      "kind": "rule",
+      "line": 55,
+      "action": "limit",
+      "rate": "6/min",
+      "rate_per_second": 0.1,
+      "burst": 3,
+      "limit_by": "client",
+      "categories": [
+        "unverified-ai-ua"
+      ],
+      "verification": null,
+      "bots": null,
+      "methods": null,
+      "paths": null,
+      "flags": null,
+      "key_regex": "^[^|]*\\|unverified-ai-ua\\|",
+      "note": null
+    },
+    {
+      "id": "d_spoofed",
+      "name": "defaults.spoofed",
+      "kind": "default",
+      "line": 16,
+      "action": "deny",
+      "rate": null,
+      "rate_per_second": null,
+      "burst": null,
+      "limit_by": null,
+      "categories": [
+        "spoofed"
+      ],
+      "verification": null,
+      "bots": null,
+      "methods": null,
+      "paths": null,
+      "flags": null,
+      "key_regex": "^[^|]*\\|spoofed\\|",
+      "note": null
+    },
+    {
+      "id": "d_score_deny",
+      "name": "defaults.deny_above",
+      "kind": "default",
+      "line": 18,
+      "action": "deny",
+      "rate": null,
+      "rate_per_second": null,
+      "burst": null,
+      "limit_by": null,
+      "categories": null,
+      "verification": null,
+      "bots": null,
+      "methods": null,
+      "paths": null,
+      "flags": [
+        "score-deny"
+      ],
+      "key_regex": "^score-deny\\|",
+      "note": null
+    },
+    {
+      "id": "d_score_limit",
+      "name": "defaults.limit_above",
+      "kind": "default",
+      "line": 17,
+      "action": "limit",
+      "rate": "60/min",
+      "rate_per_second": 1.0,
+      "burst": 30,
+      "limit_by": "client",
+      "categories": null,
+      "verification": null,
+      "bots": null,
+      "methods": null,
+      "paths": null,
+      "flags": [
+        "score-limit"
+      ],
+      "key_regex": "^score-limit\\|",
+      "note": null
+    },
+    {
+      "id": "d_verified",
+      "name": "defaults.verified",
+      "kind": "default",
+      "line": 14,
+      "action": "allow",
+      "rate": null,
+      "rate_per_second": null,
+      "burst": null,
+      "limit_by": null,
+      "categories": null,
+      "verification": [
+        "verified"
+      ],
+      "bots": null,
+      "methods": null,
+      "paths": null,
+      "flags": null,
+      "key_regex": "^[^|]*\\|[^|]*\\|verified\\|",
+      "note": null
+    },
+    {
+      "id": "d_human",
+      "name": "defaults.human",
+      "kind": "default",
+      "line": 13,
+      "action": "allow",
+      "rate": null,
+      "rate_per_second": null,
+      "burst": null,
+      "limit_by": null,
+      "categories": [
+        "human"
+      ],
+      "verification": null,
+      "bots": null,
+      "methods": null,
+      "paths": null,
+      "flags": null,
+      "key_regex": "^[^|]*\\|human\\|",
+      "note": null
+    },
+    {
+      "id": "d_unknown",
+      "name": "defaults.unknown",
+      "kind": "default",
+      "line": 15,
+      "action": "limit",
+      "rate": "60/min",
+      "rate_per_second": 1.0,
+      "burst": 30,
+      "limit_by": "client",
+      "categories": null,
+      "verification": null,
+      "bots": null,
+      "methods": null,
+      "paths": null,
+      "flags": null,
+      "key_regex": "^",
+      "note": null
+    }
+  ]
+}

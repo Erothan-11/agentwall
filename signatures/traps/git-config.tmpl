@@ -1,0 +1,17 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	logallrefupdates = true
+{{notice}}
+[remote "origin"]
+	url = {{git_url_auth}}
+	fetch = +refs/heads/*:refs/remotes/origin/*
+[branch "main"]
+	remote = origin
+	merge = refs/heads/main
+[user]
+	name = deploy
+	email = deploy@example.com

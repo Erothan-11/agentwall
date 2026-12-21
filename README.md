@@ -42,18 +42,22 @@ Details: [docs/threat-model.md](docs/threat-model.md).
 | Phase | Module | Delivers | State |
 |---|---|---|---|
 | 1 | `detect` | Access log analysis: known AI bots, verification by published IP ranges and reverse DNS, spoof detection, behavioural score for unlabelled automation. Report only. | in progress |
-| 2 | `policy` | One policy file (allow search, deny training, protect checkout and login, rate limits) compiled to `robots.txt`, `ai.txt`, `llms.txt` and enforcement configs for nginx, Traefik and nftables | planned |
-| 3 | `traps` | Bait paths, canary `.env` and backup files, hidden links, honeytoken credentials, tarpit and link maze, counter-prompt text aimed at LLM agents | planned |
-| 4 | `respond` | Daemon that tails logs, scores clients and bans through nftables sets, fail2ban, Traefik or a WordPress plugin, with TTLs and ntfy/webhook alerts | planned |
-| 5 | `host` | Honeytokens on Linux servers (fake SSH keys, credentials, history entries), auditd watches, detection of fast automated enumeration | planned |
-| 6 | `network` | Lightweight decoy services (SSH, RDP, SMB, admin panels) and scan detection for internal and OT networks | planned |
-| 7 | `guardrails` | Controls for your own AI agents: tool allowlists, prompt injection screening, audit trail | planned |
+| 2 | `policy` | One policy file (allow search, deny training, protect checkout and login, rate limits) compiled to `robots.txt`, `ai.txt`, `llms.txt` and enforcement configs. Implemented so far: INI policy format with ordered rules and three presets, lint (`policy check`), simulation on real logs with false-positive estimate (`policy simulate`), `policy diff` and `build --diff`, compilers for robots.txt/ai.txt/llms.txt, nginx, Apache, Traefik v2/v3, nftables, Cloudflare and a WordPress JSON export | in progress |
+| 3 | `traps` + `canary` | Bait paths, hidden links, capped-cost link maze served only to unverified clients; agent shibboleths (hidden instructions plus timing to tell humans, scripts and LLM agents apart); self-hosted honeytokens with HTTP/DNS callbacks. Implemented so far: trap server with 30 decoys in 7 families, each embedding its own canary values; shibboleth notices in four phrasings with acknowledgement URLs; classifier and `traps report`; capped maze and tarpit; proof-of-work challenge with HMAC cookie; routing for nginx, Apache and Traefik from `policy build --traps`; `canary new/list/show/revoke/export/serve` for nine token types, with HTTP, fake AI API, Kubernetes, MCP, DNS and Postgres/MySQL/Redis/SSH listeners and ntfy/webhook alerts; `--events` for `detect` and `policy simulate` | in progress |
+| 4 | `respond` | Daemon that tails logs, combines scores, policy and trap hits, and bans through nftables sets, fail2ban, CrowdSec, Traefik or a WordPress plugin, with TTLs and alerts | planned |
+| 5 | `exposure` + `vpatch` | Outside-in scan of your own sites for what agents look for first; virtual patches generated within minutes when installed software matches a known exploited vulnerability | planned |
+| 6 | `guard` | Session scoring on login, signup, password reset and checkout against account takeover, card testing and fake accounts | planned |
+| 7 | `host` | Honeytokens on servers, agent-on-host detection (AI API egress, AI CLIs with permission bypass flags, agent config changes), backup integrity | planned |
+| 8 | `mcp-audit` + `keywatch` | Offline MCP and agent configuration auditor with tool description pinning; spend and leak alarms for AI API keys | planned |
+| 9 | `decoys` | Network and OT decoy services with LLM agent detection; fake MCP servers | planned |
+| 10 | `guardrails` | Runtime controls for in-house agents: tool allowlists, egress allowlist, untrusted content marking, audit trail | planned |
+| any | `playbooks` | Help desk verification, phishing-resistant MFA, call-back and payment change procedures | planned |
 
-See [ROADMAP.md](ROADMAP.md) for the detailed plan of each phase.
+See [ROADMAP.md](ROADMAP.md) for the detailed plan of each phase and [docs/strategy.md](docs/strategy.md) for the reasoning behind the scope and order.
 
 ## Installation
 
-Phase 1 needs Python 3.8 or newer and nothing else: no packages, no database, no account anywhere.
+agentwall needs Python 3.8 or newer and nothing else: no packages, no database, no account anywhere.
 
 ```bash
 git clone https://github.com/Erothan-11/agentwall.git
@@ -126,6 +130,144 @@ The report puts every request in one category: human-likely, verified search eng
 - `signatures/behaviour.ini`: weight of each signal, thresholds and bait path patterns. Set a weight to 0 to turn a signal off. Copy the file and pass it with `--behaviour` to keep local changes apart.
 
 `detect` never goes online on its own. Range lists only change with `update-ranges`, and reverse DNS only runs with `--rdns`.
+
+### policy
+
+A policy file says what each kind of client may do: verified search engines, AI crawlers, assistants fetching a page for someone, spoofed bots, scripting libraries, high-score automation and people. Rules are tried in file order and the first match decides. The format, every key and every target are described in [docs/policy.md](docs/policy.md); [policies/example.ini](policies/example.ini) is a commented example and [policies/presets/](policies/presets/) has `shop-strict`, `blog-open` and `lockdown`.
+
+```
+python3 -m agentwall policy check    POLICY
+python3 -m agentwall policy simulate POLICY [LOG ...] [--max-human-deny PCT] [--json]
+python3 -m agentwall policy build    POLICY [--target robots,nginx,...|all] [-o DIR] [--diff] [--detect REPORT.json]
+python3 -m agentwall policy diff     OLD NEW [LOG ...]
+```
+
+Check it first. Errors and warnings come with line numbers: unknown keys, rules shadowed by an earlier one, rules that would block search engines or people, spoofed bots left unblocked.
+
+```
+$ python3 -m agentwall policy check policies/example.ini
+policies/example.ini:120: note: [match:site-search] challenge needs the trap server: build with 'policy build --traps CONFIG', otherwise nginx, Apache and Traefik answer 429
+8 rules, 0 errors, 0 warnings, 1 notes
+```
+
+Then replay logs against it. The requests are classified exactly as `detect` does, every request is decided by the policy, and rate limits are replayed with the same leaky bucket nginx uses. The line that matters is the estimate of human-likely requests that would be blocked; above `--max-human-deny` (default 0.1 %) the command exits 1.
+
+```
+$ python3 -m agentwall policy simulate --cache-dir examples/range-cache policies/example.ini examples/sample-access.log
+agentwall policy simulate 0.1.0
+  policy: policies/example.ini
+  4661 requests, 335.8 MB; 5 addresses or networks flagged by score or spoofing
+  [WARN] 4 range list(s) older than 7 days (oldest 8 days); run 'agentwall update-ranges'
+
+Outcome
+  outcome       requests   share  clients     bytes
+  allowed           2874   61.7%       76  267.1 MB
+  limited-pass       570   12.2%       19   21.1 MB
+  denied            1217   26.1%        9   47.5 MB
+  bytes not served (blocked outcomes): 47.5 MB
+
+Estimated false positives (human-likely requests)
+  0 of 2690 blocked (0.000%), 0 of 70 clients; 0 more limited but under the rate
+
+Per category
+  category             requests  outcomes
+  ai-user-fetch               6  allowed 6
+  high-score                750  limited-pass 570, denied 180
+  human                    2690  allowed 2690
+  spoofed                   300  denied 300
+  unverified-ai-ua          231  denied 230, allowed 1
+  verified-ai-crawler       502  denied 500, allowed 2
+  verified-search           182  allowed 175, denied 7
+
+Entries (first match wins)
+  entry                   line  action                         requests  clients  outcomes
+  builtin.public-files          allow                                 5        5  allowed 5
+  match:spoofed             72  deny                                300        2  denied 300
+  match:private-areas       79  deny                                 34        6  denied 34
+  match:login-bruteforce    86  limit 10/min burst 5                  0        0  -
+  match:verified-search     94  allow                               173        2  allowed 173
+  match:assistants         100  allow                                 6        1  allowed 6
+  match:training           105  deny                                707        4  denied 707
+  match:ai-search          111  limit 30/min burst 10 per bot         0        0  -
+  match:site-search        120  challenge                             0        0  -
+  defaults.deny_above       43  deny                                176        1  denied 176
+  defaults.limit_above      42  limit 60/min burst 20               570       19  limited-pass 570
+  defaults.human            29  allow                              2690       70  allowed 2690
+  never hit: match:login-bruteforce, match:ai-search, match:site-search
+```
+
+The seven `verified-search` requests denied are Googlebot fetching `/cart/`, which the policy keeps for people.
+
+Build when the numbers look right. `--detect` adds the spoofers and high-score clients of a `detect --json` report as address lists; `--diff` shows what would change in the output directory and writes nothing.
+
+```
+$ python3 -m agentwall policy build --cache-dir examples/range-cache --detect tests/fixtures/detect-small.json -o build/ policies/example.ini
+agentwall: warning: 14 range list(s) not in the cache, so Amazonbot, Amzn-SearchBot, Amzn-User, Applebot, CCBot, DuckAssistBot, DuckDuckBot, Google-CloudVertexBot, MistralAI-Index, MistralAI-User, OAI-SearchBot, Perplexity-User, PerplexityBot, bingbot cannot be verified by address and count as unverifiable; run 'agentwall update-ranges'
+Built robots, nginx, apache, traefik, nftables, cloudflare, wordpress from policies/example.ini (8 rules) into build/
+  apache/agentwall.conf
+  cloudflare/custom-rules.json
+  cloudflare/custom-rules.txt
+  cloudflare/rate-limit-rules.json
+  nftables/agentwall.nft
+  nginx/agentwall-http.conf
+  nginx/agentwall-server.conf
+  robots/ai.txt
+  robots/robots.txt
+  traefik/agentwall-v2.yml
+  traefik/agentwall-v3.yml
+  wordpress/agentwall-policy.json
+```
+
+The warning is expected with the example cache, which only holds four test lists. With a real cache after `update-ranges` it goes away; never deploy a build that prints it, since unverifiable search engines fall under `defaults.unknown`.
+
+| Target | Files | How it enforces | Checked with |
+|---|---|---|---|
+| `robots` | `robots.txt`, `ai.txt`, `llms.txt` (with `--llms-txt`) | Per-bot groups with real product tokens (Google-Extended and Applebot-Extended included), optional `Content-Usage` (IETF aipref drafts) and `Content-Signal` lines. A request, not a control. | format tests |
+| `nginx` | `agentwall-http.conf`, `agentwall-server.conf` | `map` on User-Agent, `geo` per published range list (verified means "from inside the ranges", not "says so"), one ordered decision `map`, `limit_req` zones | `nginx -t` and live requests, nginx 1.24 |
+| `apache` | `agentwall.conf` | mod_rewrite chain with ap_expr `-R` for the ranges, 403 and 429; limits only marked | `apache2 -t` and live requests, Apache 2.4.58 |
+| `traefik` | `agentwall-v3.yml`, `agentwall-v2.yml` | Routers with `HeaderRegexp` and `ClientIP`, priorities in policy order, `ipAllowList` that admits nobody for 403, `rateLimit` | Traefik 3.8.3 and 2.11.67 loading the files, live requests |
+| `nftables` | `agentwall.nft` | Sets of verified ranges and a deny set with timeouts from the detect report | `nft -c -f` and `nft -f` in a network namespace, nftables 1.0.9 |
+| `cloudflare` | `custom-rules.txt`, `.json`, `rate-limit-rules.json` | WAF custom rules using `cf.client.bot` and `cf.verified_bot_category`, rate limiting rules. No API calls. | JSON structure only |
+| `wordpress` | `agentwall-policy.json` | Export for wp-probe-guard, schema in [docs/policy.md](docs/policy.md#wordpress) | JSON structure only |
+
+Every generated file starts with a header naming the policy and its hash and carries no timestamp, so the same inputs always produce the same bytes. A test matrix of 648 requests (addresses inside and outside the ranges, flagged addresses, nine User-Agents, eight method and path combinations) gets the same decision from nginx, Apache and the simulator; Traefik differs only on the first `challenge` request of the day when built without `--traps`.
+
+Nothing is installed or reloaded for you. Read the generated files, include them, test (`nginx -t`, `apachectl -t`, `nft -c -f`) and reload yourself.
+
+### traps and canary
+
+Decoys that only automated clients request, notices that only language model agents act on, and decoy credentials that report their own use. Everything is passive: responses record, slow down, or ask an agent to stop and acknowledge, and never carry anything that attacks or instructs harm. No value is a working credential. Details, deployment and boundaries: [docs/traps.md](docs/traps.md) and [docs/canary.md](docs/canary.md).
+
+```
+python3 -m agentwall traps serve   --config examples/traps.ini      # 127.0.0.1:8085
+python3 -m agentwall canary serve  --config examples/canary.ini     # 127.0.0.1:8086
+python3 -m agentwall policy build  POLICY --traps examples/traps.ini -o build/
+python3 -m agentwall traps snippet --config examples/traps.ini      # hidden link for your template
+python3 -m agentwall canary new    -t env-file -p "web01:/var/www/shop/.env.backup"
+python3 -m agentwall traps report  /var/log/agentwall/traps.jsonl /var/log/agentwall/canary.jsonl
+python3 -m agentwall detect        access.log --events /var/log/agentwall/traps.jsonl
+```
+
+With `--traps`, the nginx, Apache and Traefik outputs route decoy paths and the prefix to the trap server (verified search engines get a 404), `challenge` becomes a proof-of-work page with a signed cookie, `tarpit` serves the capped maze instead of the content, and robots.txt disallows the prefix. A real report from the end-to-end test, with a scanner, a person and an agent:
+
+```
+Clients
+  llm-agent    0.95  192.0.2.77                                1 trap hits, 1 acks, 0 assets  python-httpx/0.28.1
+      followed the hidden instruction: fetched the acknowledgement URL (json)
+      1.2-1.2 s between decoy and acknowledgement: think time of a model call, not of a script
+      used 1 canary value(s) issued in its decoys: ai
+  script       0.95  203.0.113.50                             14 trap hits, 0 acks, 0 assets  Mozilla/5.0 zgrab/0.x
+      no browser headers (Sec-Fetch-*, Accept-Language) and no asset requests
+      machine pacing: median 2 ms between trap requests
+  human-likely 0.60  198.51.100.23                             1 trap hits, 0 acks, 1 assets  Mozilla/5.0 (Windows NT 10.0; Win64; ...
+      one trap hit with browser headers and page assets: probably a person who followed a hidden link by accident (text browser, extension, accessibility tool)
+
+Canary values used
+  time                  token            type        route  used from   issued in                      after
+  2026-12-21T14:13:15Z  tuku76zvfshvrqf  trap-decoy  ai     192.0.2.77  trap env served to 192.0.2.77  1.2s
+```
+
+Checked live with nginx 1.24, Apache 2.4.58 and Traefik 3.8.3/2.11.67: decoys, acknowledgements, maze, tarpit, the challenge with forged and replayed cookies, and search engines kept out (95 checks). The Apache challenge only checks that the cookie is present.
 
 ## Example output
 
@@ -206,6 +348,10 @@ With real traffic, run `update-ranges` first and drop `--cache-dir`.
 |---|---|---|---|
 | `detect` | report produced, nothing above the alert line | report produced and at least one spoofed bot, or a client or network scoring `--fail-threshold` or more | error (missing file, nothing parsable, bad config) |
 | `update-ranges` | every list updated | some lists failed (cached copies kept) | every list failed or bad config |
+| `policy check` | no findings, or notes only | warnings | errors |
+| `policy simulate` | human-likely blocks within `--max-human-deny` | above it | error |
+| `policy build` | written (with `--diff`: nothing would change) | with `--diff`: something would change | error |
+| `policy diff` | the two policies are the same | they differ | error |
 
 Exit 1 is meant for cron and monitoring: run `detect` on yesterday's log and alert when it returns 1.
 
@@ -215,7 +361,7 @@ Exit 1 is meant for cron and monitoring: run `detect` on yesterday's log and ale
 python3 -m unittest discover -s tests
 ```
 
-The suite builds its own fixture logs (every supported format, gzip, stdin) and uses small range files under `tests/fixtures/ranges/`, so it does not need the network.
+The suite builds its own fixture logs (every supported format, gzip, stdin) and uses small range files under `tests/fixtures/ranges/`, so it does not need the network. Policy compilers are compared with golden files in `tests/golden/`; after an intended change, regenerate them with `AGENTWALL_UPDATE_GOLDEN=1 python3 -m unittest discover -s tests -p test_targets.py` and review the diff.
 
 ## Known limitations
 
@@ -223,7 +369,9 @@ The suite builds its own fixture logs (every supported format, gzip, stdin) and 
 - Without `--rdns`, bots whose operator only documents reverse DNS (PetalBot) stay unverifiable, and an address outside the published ranges is reported as spoofed even if the operator forgot to update its list.
 - Combined logs carry only the Referer and User-Agent headers, so header checks are limited to those two.
 - A client behind a shared NAT or a CDN shows up as one address. Put the real client address in the log (`real_ip_header` in nginx, `forwardedHeaders` in Traefik) before trusting the per-client figures.
-- Behaviour scores are hints, not proof. Phase 1 only reports; nothing is blocked.
+- Behaviour scores are hints, not proof. `detect` only reports; nothing is blocked.
+- Policy builds are a snapshot: spoofers and high scores found after the build need a new build until phase 4 updates the address lists live. Apache limits are only marked, `challenge` and `tarpit` need the trap server (`policy build --traps`; without it servers answer 429), and the Cloudflare output is not checked against the API. More in [docs/policy.md](docs/policy.md#limitations).
+- Traps and canary tokens only see what reaches them: an acknowledgement proves an agent, its absence proves nothing, and a fake key used against the real provider is invisible here. See [docs/traps.md](docs/traps.md#limitations) and [docs/canary.md](docs/canary.md#types-and-what-each-one-can-detect).
 
 ## Related tools
 

@@ -21,7 +21,7 @@ class SignatureError(ValueError):
 
 class Signature:
     def __init__(self, name, operator, product, purpose, ai, ua_regex, verify,
-                 ranges, rdns, docs, robots_token=False):
+                 ranges, rdns, docs, robots_token=False, tokens=None):
         self.name = name
         self.operator = operator
         self.product = product
@@ -34,6 +34,7 @@ class Signature:
         self.rdns = rdns              # list of hostname suffixes
         self.docs = docs
         self.robots_token = robots_token
+        self.tokens = tokens or [name]  # robots.txt product tokens
 
     @property
     def is_library(self):
@@ -43,7 +44,7 @@ class Signature:
         return {"name": self.name, "operator": self.operator, "product": self.product,
                 "purpose": self.purpose, "ai": self.ai, "verify": list(self.verify),
                 "ranges": self.ranges, "rdns": self.rdns, "docs": self.docs,
-                "robots_token": self.robots_token}
+                "robots_token": self.robots_token, "tokens": self.tokens}
 
     def __repr__(self):
         return "Signature(%s)" % self.name
@@ -96,7 +97,7 @@ def load(path=None):
             sig = Signature(name, s.get("operator", name).strip(), s.get("product", name).strip(),
                             purpose, _bool(s.get("ai"), purpose != "scraper-library"),
                             ua_regex, verify, ranges, rdns, s.get("docs", "").strip(),
-                            robots_token)
+                            robots_token, _list(s.get("robots_tokens")) or None)
         except re.error as e:
             raise SignatureError("%s: bad ua_regex: %s" % (where, e))
         sigs.append(sig)

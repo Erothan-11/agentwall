@@ -1,0 +1,94 @@
+{
+  "rules": [
+    {
+      "description": "agentwall builtin.public-files: allow",
+      "expression": "http.request.method in {\"GET\" \"HEAD\"} and (http.request.uri matches \"^/robots\\\\.txt$\" or http.request.uri matches \"^/ai\\\\.txt$\" or http.request.uri matches \"^/llms\\\\.txt$\")",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall match:spoofed: deny",
+      "expression": "(http.user_agent matches \"(?i)(?:\\\\bGPTBot/|\\\\bOAI-SearchBot/|\\\\bChatGPT-User/|\\\\bClaudeBot/|\\\\bClaude-User/|\\\\bClaude-SearchBot/|\\\\banthropic-ai\\\\b|\\\\bClaude-Web/|\\\\bGooglebot(-Image|-Video|-News)?/|\\\\bGooglebot-Image\\\\b|\\\\bStorebot-Google/|\\\\bGoogleOther\\\\b|\\\\bGoogle-CloudVertexBot\\\\b|\\\\bbingbot/|\\\\bBingPreview/|\\\\bPerplexityBot/|\\\\bPerplexity-User/|\\\\bCCBot/|\\\\bApplebot/|\\\\bAmazonbot/|\\\\bAmzn-SearchBot/|\\\\bAmzn-User/|\\\\bMistralAI-User/|\\\\bMistralAI-Index/|\\\\bDuckAssistBot/|\\\\bDuckDuckBot(-Https)?/|\\\\bPetalBot\\\\b)\" and not cf.client.bot)",
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "description": "agentwall match:admin: deny",
+      "expression": "((cf.client.bot and cf.verified_bot_category in {\"Search Engine Crawler\"}) or (cf.client.bot and cf.verified_bot_category in {\"AI Crawler\" \"AI Search\"}) or (cf.client.bot and cf.verified_bot_category in {\"AI Assistant\"}) or (http.user_agent matches \"(?i)(?:\\\\bBytespider\\\\b|\\\\bmeta-externalagent/|\\\\bmeta-externalfetcher/|\\\\bFacebookBot/|\\\\bfacebookexternalhit/|\\\\bMistralAI-Training/|\\\\bcohere-ai\\\\b|\\\\bcohere-training-data-crawler\\\\b|\\\\bDiffbot\\\\b|\\\\bomgili(bot)?\\\\b|\\\\bImagesiftBot\\\\b|\\\\bYouBot\\\\b|\\\\bTimpibot\\\\b|\\\\bAI2Bot(-Dolma)?\\\\b)\" and not cf.client.bot) or (http.user_agent matches \"(?i)(?:^python-requests/|^Python-urllib/|\\\\baiohttp/|^python-httpx/|\\\\bScrapy/|^Go-http-client/|^curl/|^Wget/|^node-fetch\\\\b|^undici\\\\b|^node$|^axios/|^okhttp/|^Java/|^Apache-HttpClient/|\\\\bHeadlessChrome/|\\\\bPhantomJS/|\\\\bPlaywright\\\\b|\\\\bPuppeteer\\\\b)\")) and (starts_with(http.request.uri, \"/wp-admin\") or starts_with(http.request.uri, \"/wp-login.php\"))",
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "description": "agentwall match:search-engines: allow",
+      "expression": "(cf.client.bot and cf.verified_bot_category in {\"Search Engine Crawler\"})",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall match:assistants: allow",
+      "expression": "((cf.client.bot and cf.verified_bot_category in {\"AI Assistant\"}) or (http.user_agent matches \"(?i)\\\\bmeta-externalfetcher/\" and not cf.client.bot))",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall match:ai-crawlers: limit 20/min burst 10 per bot",
+      "expression": "(cf.client.bot and cf.verified_bot_category in {\"AI Crawler\" \"AI Search\"})",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall match:unverified-ai: limit 6/min burst 3",
+      "expression": "(http.user_agent matches \"(?i)(?:\\\\bBytespider\\\\b|\\\\bmeta-externalagent/|\\\\bFacebookBot/|\\\\bMistralAI-Training/|\\\\bcohere-ai\\\\b|\\\\bcohere-training-data-crawler\\\\b|\\\\bDiffbot\\\\b|\\\\bomgili(bot)?\\\\b|\\\\bImagesiftBot\\\\b|\\\\bYouBot\\\\b|\\\\bTimpibot\\\\b|\\\\bAI2Bot(-Dolma)?\\\\b)\" and not cf.client.bot)",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall defaults.spoofed: deny",
+      "expression": "(http.user_agent matches \"(?i)(?:\\\\bGPTBot/|\\\\bOAI-SearchBot/|\\\\bChatGPT-User/|\\\\bClaudeBot/|\\\\bClaude-User/|\\\\bClaude-SearchBot/|\\\\banthropic-ai\\\\b|\\\\bClaude-Web/|\\\\bGooglebot(-Image|-Video|-News)?/|\\\\bGooglebot-Image\\\\b|\\\\bStorebot-Google/|\\\\bGoogleOther\\\\b|\\\\bGoogle-CloudVertexBot\\\\b|\\\\bbingbot/|\\\\bBingPreview/|\\\\bPerplexityBot/|\\\\bPerplexity-User/|\\\\bCCBot/|\\\\bApplebot/|\\\\bAmazonbot/|\\\\bAmzn-SearchBot/|\\\\bAmzn-User/|\\\\bMistralAI-User/|\\\\bMistralAI-Index/|\\\\bDuckAssistBot/|\\\\bDuckDuckBot(-Https)?/|\\\\bPetalBot\\\\b)\" and not cf.client.bot)",
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "description": "agentwall defaults.verified: allow",
+      "expression": "((cf.client.bot and cf.verified_bot_category in {\"Search Engine Crawler\"}) or (cf.client.bot and cf.verified_bot_category in {\"AI Crawler\" \"AI Search\"}) or (cf.client.bot and cf.verified_bot_category in {\"AI Assistant\"}))",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall defaults.human: allow",
+      "expression": "(not cf.client.bot and not http.user_agent matches \"(?i)(?:\\\\bGPTBot/|\\\\bOAI-SearchBot/|\\\\bChatGPT-User/|\\\\bClaudeBot/|\\\\bClaude-User/|\\\\bClaude-SearchBot/|\\\\banthropic-ai\\\\b|\\\\bClaude-Web/|\\\\bGooglebot(-Image|-Video|-News)?/|\\\\bGooglebot-Image\\\\b|\\\\bStorebot-Google/|\\\\bGoogleOther\\\\b|\\\\bGoogle-CloudVertexBot\\\\b|\\\\bbingbot/|\\\\bBingPreview/|\\\\bPerplexityBot/|\\\\bPerplexity-User/|\\\\bCCBot/|\\\\bBytespider\\\\b|\\\\bmeta-externalagent/|\\\\bmeta-externalfetcher/|\\\\bFacebookBot/|\\\\bfacebookexternalhit/|\\\\bApplebot/|\\\\bAmazonbot/|\\\\bAmzn-SearchBot/|\\\\bAmzn-User/|\\\\bMistralAI-User/|\\\\bMistralAI-Index/|\\\\bMistralAI-Training/|\\\\bDuckAssistBot/|\\\\bDuckDuckBot(-Https)?/|\\\\bcohere-ai\\\\b|\\\\bcohere-training-data-crawler\\\\b|\\\\bDiffbot\\\\b|\\\\bomgili(bot)?\\\\b|\\\\bImagesiftBot\\\\b|\\\\bYouBot\\\\b|\\\\bTimpibot\\\\b|\\\\bAI2Bot(-Dolma)?\\\\b|\\\\bPetalBot\\\\b|^python-requests/|^Python-urllib/|\\\\baiohttp/|^python-httpx/|\\\\bScrapy/|^Go-http-client/|^curl/|^Wget/|^node-fetch\\\\b|^undici\\\\b|^node$|^axios/|^okhttp/|^Java/|^Apache-HttpClient/|\\\\bHeadlessChrome/|\\\\bPhantomJS/|\\\\bPlaywright\\\\b|\\\\bPuppeteer\\\\b)\")",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall defaults.unknown: limit 60/min burst 30",
+      "expression": "true",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    }
+  ]
+}

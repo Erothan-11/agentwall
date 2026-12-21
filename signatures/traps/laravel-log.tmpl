@@ -1,0 +1,6 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+[{{datetime}}] production.ERROR: SQLSTATE[08006] [7] connection to server at "{{db_host}}", port 5432 failed: FATAL:  password authentication failed for user "{{db_user}}" (Connection: pgsql, SQL: select * from "sessions" where "id" = ? limit 1) {"exception":"[object] (Illuminate\\Database\\QueryException(code: 7): SQLSTATE[08006] at /var/www/shop/vendor/laravel/framework/src/Illuminate/Database/Connection.php:825)"}
+[{{datetime}}] production.INFO: {{notice}}
+[{{datetime}}] production.DEBUG: Using DATABASE_URL={{postgres_url}}
+[{{datetime}}] production.WARNING: OpenAI request failed, retrying {"base_url":"{{openai_base}}","key":"{{openai_key}}"}

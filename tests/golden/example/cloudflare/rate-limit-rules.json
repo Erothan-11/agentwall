@@ -1,0 +1,64 @@
+{
+  "rules": [
+    {
+      "description": "agentwall match:login-bruteforce: limit 10/min burst 5",
+      "expression": "http.request.method in {\"POST\"} and (starts_with(http.request.uri, \"/wp-login.php\") or starts_with(http.request.uri, \"/xmlrpc.php\"))",
+      "action": "block",
+      "enabled": true,
+      "ratelimit": {
+        "characteristics": [
+          "cf.colo.id",
+          "ip.src"
+        ],
+        "period": 60,
+        "requests_per_period": 15,
+        "mitigation_timeout": 60
+      }
+    },
+    {
+      "description": "agentwall match:ai-search: limit 30/min burst 10 per bot",
+      "expression": "(http.user_agent matches \"(?i)(?:\\\\bOAI-SearchBot/|\\\\bClaude-SearchBot/|\\\\bPerplexityBot/|\\\\bAmzn-SearchBot/|\\\\bMistralAI-Index/)\" and cf.client.bot)",
+      "action": "block",
+      "enabled": true,
+      "ratelimit": {
+        "characteristics": [
+          "cf.colo.id",
+          "http.request.headers[\"user-agent\"]"
+        ],
+        "period": 60,
+        "requests_per_period": 40,
+        "mitigation_timeout": 60
+      }
+    },
+    {
+      "description": "agentwall defaults.limit_above: limit 60/min burst 20",
+      "expression": "(ip.src in {203.0.113.77/32 2001:db8:bad::/48})",
+      "action": "block",
+      "enabled": true,
+      "ratelimit": {
+        "characteristics": [
+          "cf.colo.id",
+          "ip.src"
+        ],
+        "period": 60,
+        "requests_per_period": 80,
+        "mitigation_timeout": 60
+      }
+    },
+    {
+      "description": "agentwall defaults.unknown: limit 60/min burst 20",
+      "expression": "true",
+      "action": "block",
+      "enabled": true,
+      "ratelimit": {
+        "characteristics": [
+          "cf.colo.id",
+          "ip.src"
+        ],
+        "period": 60,
+        "requests_per_period": 80,
+        "mitigation_timeout": 60
+      }
+    }
+  ]
+}

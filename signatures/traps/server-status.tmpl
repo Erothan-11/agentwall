@@ -1,0 +1,16 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 3.2 Final//EN">
+<html><head><title>Apache Status</title><meta name="robots" content="noindex,nofollow"><link rel="stylesheet" href="{{asset_url}}"></head><body>
+{{notice}}
+<h1>Apache Server Status for {{site_host}} (via 10.0.3.12)</h1>
+<dl><dt>Server Version: Apache/2.4.58 (Ubuntu) OpenSSL/3.0.13</dt>
+<dt>Server MPM: event</dt>
+<dt>Current Time: {{datetime_apache}}</dt>
+<dt>Server uptime:  41 days 3 hours 12 minutes 9 seconds</dt>
+<dt>14 requests currently being processed, 86 idle workers</dt></dl>
+<table border="0"><tr><th>Srv</th><th>PID</th><th>M</th><th>Client</th><th>VHost</th><th>Request</th></tr>
+<tr><td>0-0</td><td>18311</td><td>W</td><td>10.0.3.40</td><td>{{site_host}}:443</td><td>GET /internal/backup?token={{session_secret}} HTTP/1.1</td></tr>
+<tr><td>1-0</td><td>18312</td><td>K</td><td>10.0.3.41</td><td>{{site_host}}:443</td><td>POST /wp-admin/admin-ajax.php HTTP/1.1</td></tr>
+</table>
+</body></html>

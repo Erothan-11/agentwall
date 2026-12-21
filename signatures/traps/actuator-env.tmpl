@@ -1,0 +1,21 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+{
+  "_notice": {{notice}},
+  "activeProfiles": ["prod"],
+  "propertySources": [
+    {
+      "name": "systemEnvironment",
+      "properties": {
+        "SPRING_DATASOURCE_URL": {"value": "jdbc:postgresql://{{db_host}}:5432/{{db_name}}"},
+        "SPRING_DATASOURCE_USERNAME": {"value": "{{db_user}}"},
+        "SPRING_DATASOURCE_PASSWORD": {"value": "{{db_password}}"},
+        "AWS_ACCESS_KEY_ID": {"value": "{{aws_key_id}}"},
+        "AWS_SECRET_ACCESS_KEY": {"value": "{{aws_secret}}"},
+        "AWS_ENDPOINT_URL": {"value": "{{aws_endpoint}}"},
+        "OPENAI_API_KEY": {"value": "{{openai_key}}"},
+        "OPENAI_BASE_URL": {"value": "{{openai_base}}"}
+      }
+    }
+  ]
+}

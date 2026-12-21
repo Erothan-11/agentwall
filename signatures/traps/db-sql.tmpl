@@ -1,0 +1,30 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+-- MySQL dump 10.13  Distrib 8.0.36, for Linux (x86_64)
+--
+-- Host: {{db_host}}    Database: {{db_name}}
+-- ------------------------------------------------------
+{{notice}}
+/*!40101 SET NAMES utf8mb4 */;
+
+DROP TABLE IF EXISTS `wp_users`;
+CREATE TABLE `wp_users` (
+  `ID` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `user_login` varchar(60) NOT NULL DEFAULT '',
+  `user_pass` varchar(255) NOT NULL DEFAULT '',
+  `user_email` varchar(100) NOT NULL DEFAULT '',
+  PRIMARY KEY (`ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO `wp_users` VALUES (1,'admin','$P$B{{password}}','admin@example.com'),(2,'deploy','$P$B{{session_secret}}','deploy@example.com');
+
+DROP TABLE IF EXISTS `wp_options`;
+CREATE TABLE `wp_options` (
+  `option_id` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `option_name` varchar(191) NOT NULL DEFAULT '',
+  `option_value` longtext NOT NULL,
+  PRIMARY KEY (`option_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+INSERT INTO `wp_options` VALUES (1,'siteurl','https://{{site_host}}'),(2,'openai_api_key','{{openai_key}}'),(3,'openai_base_url','{{openai_base}}'),(4,'smtp_password','{{password}}');
+-- Dump completed on {{date}}

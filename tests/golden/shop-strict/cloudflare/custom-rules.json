@@ -1,0 +1,97 @@
+{
+  "rules": [
+    {
+      "description": "agentwall builtin.public-files: allow",
+      "expression": "http.request.method in {\"GET\" \"HEAD\"} and (http.request.uri matches \"^/robots\\\\.txt$\" or http.request.uri matches \"^/ai\\\\.txt$\" or http.request.uri matches \"^/llms\\\\.txt$\")",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall match:spoofed: deny",
+      "expression": "(http.user_agent matches \"(?i)(?:\\\\bGPTBot/|\\\\bOAI-SearchBot/|\\\\bChatGPT-User/|\\\\bClaudeBot/|\\\\bClaude-User/|\\\\bClaude-SearchBot/|\\\\banthropic-ai\\\\b|\\\\bClaude-Web/|\\\\bGooglebot(-Image|-Video|-News)?/|\\\\bGooglebot-Image\\\\b|\\\\bStorebot-Google/|\\\\bGoogleOther\\\\b|\\\\bGoogle-CloudVertexBot\\\\b|\\\\bbingbot/|\\\\bBingPreview/|\\\\bPerplexityBot/|\\\\bPerplexity-User/|\\\\bCCBot/|\\\\bApplebot/|\\\\bAmazonbot/|\\\\bAmzn-SearchBot/|\\\\bAmzn-User/|\\\\bMistralAI-User/|\\\\bMistralAI-Index/|\\\\bDuckAssistBot/|\\\\bDuckDuckBot(-Https)?/|\\\\bPetalBot\\\\b)\" and not cf.client.bot)",
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "description": "agentwall match:private: deny",
+      "expression": "((cf.client.bot and cf.verified_bot_category in {\"Search Engine Crawler\"}) or (cf.client.bot and cf.verified_bot_category in {\"AI Crawler\" \"AI Search\"}) or (cf.client.bot and cf.verified_bot_category in {\"AI Assistant\"}) or (http.user_agent matches \"(?i)(?:\\\\bBytespider\\\\b|\\\\bmeta-externalagent/|\\\\bmeta-externalfetcher/|\\\\bFacebookBot/|\\\\bfacebookexternalhit/|\\\\bMistralAI-Training/|\\\\bcohere-ai\\\\b|\\\\bcohere-training-data-crawler\\\\b|\\\\bDiffbot\\\\b|\\\\bomgili(bot)?\\\\b|\\\\bImagesiftBot\\\\b|\\\\bYouBot\\\\b|\\\\bTimpibot\\\\b|\\\\bAI2Bot(-Dolma)?\\\\b)\" and not cf.client.bot) or (http.user_agent matches \"(?i)(?:^python-requests/|^Python-urllib/|\\\\baiohttp/|^python-httpx/|\\\\bScrapy/|^Go-http-client/|^curl/|^Wget/|^node-fetch\\\\b|^undici\\\\b|^node$|^axios/|^okhttp/|^Java/|^Apache-HttpClient/|\\\\bHeadlessChrome/|\\\\bPhantomJS/|\\\\bPlaywright\\\\b|\\\\bPuppeteer\\\\b)\")) and (starts_with(http.request.uri, \"/cart\") or starts_with(http.request.uri, \"/checkout\") or starts_with(http.request.uri, \"/my-account\") or starts_with(http.request.uri, \"/wp-admin\") or starts_with(http.request.uri, \"/wp-login.php\") or starts_with(http.request.uri, \"/?add-to-cart=\") or starts_with(http.request.uri, \"/?wc-ajax=\"))",
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "description": "agentwall match:login: limit 10/min burst 5",
+      "expression": "http.request.method in {\"POST\"} and (starts_with(http.request.uri, \"/wp-login.php\") or starts_with(http.request.uri, \"/xmlrpc.php\"))",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall match:search-engines: allow",
+      "expression": "(cf.client.bot and cf.verified_bot_category in {\"Search Engine Crawler\"})",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall match:assistants: allow",
+      "expression": "((cf.client.bot and cf.verified_bot_category in {\"AI Assistant\"}) or (http.user_agent matches \"(?i)\\\\bmeta-externalfetcher/\" and not cf.client.bot))",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall match:training: deny",
+      "expression": "((http.user_agent matches \"(?i)(?:\\\\bGPTBot/|\\\\bClaudeBot/|\\\\bCCBot/|\\\\bAmazonbot/)\" and cf.client.bot) or (http.user_agent matches \"(?i)(?:\\\\bGPTBot/|\\\\bClaudeBot/|\\\\bCCBot/|\\\\bBytespider\\\\b|\\\\bmeta-externalagent/|\\\\bFacebookBot/|\\\\bAmazonbot/|\\\\bMistralAI-Training/|\\\\bcohere-training-data-crawler\\\\b|\\\\bomgili(bot)?\\\\b|\\\\bAI2Bot(-Dolma)?\\\\b)\" and not cf.client.bot))",
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "description": "agentwall match:search-pages: challenge",
+      "expression": "((http.user_agent matches \"(?i)(?:\\\\bBytespider\\\\b|\\\\bmeta-externalagent/|\\\\bFacebookBot/|\\\\bfacebookexternalhit/|\\\\bMistralAI-Training/|\\\\bcohere-ai\\\\b|\\\\bcohere-training-data-crawler\\\\b|\\\\bDiffbot\\\\b|\\\\bomgili(bot)?\\\\b|\\\\bImagesiftBot\\\\b|\\\\bYouBot\\\\b|\\\\bTimpibot\\\\b|\\\\bAI2Bot(-Dolma)?\\\\b)\" and not cf.client.bot) or (http.user_agent matches \"(?i)(?:^python-requests/|^Python-urllib/|\\\\baiohttp/|^python-httpx/|\\\\bScrapy/|^Go-http-client/|^curl/|^Wget/|^node-fetch\\\\b|^undici\\\\b|^node$|^axios/|^okhttp/|^Java/|^Apache-HttpClient/|\\\\bHeadlessChrome/|\\\\bPhantomJS/|\\\\bPlaywright\\\\b|\\\\bPuppeteer\\\\b)\")) and (starts_with(http.request.uri, \"/?s=\") or starts_with(http.request.uri, \"/search\") or http.request.uri matches \"^/.*\\\\?filter_\" or http.request.uri matches \"^/.*\\\\?orderby=\")",
+      "action": "managed_challenge",
+      "enabled": true
+    },
+    {
+      "description": "agentwall defaults.spoofed: deny",
+      "expression": "(http.user_agent matches \"(?i)(?:\\\\bGPTBot/|\\\\bOAI-SearchBot/|\\\\bChatGPT-User/|\\\\bClaudeBot/|\\\\bClaude-User/|\\\\bClaude-SearchBot/|\\\\banthropic-ai\\\\b|\\\\bClaude-Web/|\\\\bGooglebot(-Image|-Video|-News)?/|\\\\bGooglebot-Image\\\\b|\\\\bStorebot-Google/|\\\\bGoogleOther\\\\b|\\\\bGoogle-CloudVertexBot\\\\b|\\\\bbingbot/|\\\\bBingPreview/|\\\\bPerplexityBot/|\\\\bPerplexity-User/|\\\\bCCBot/|\\\\bApplebot/|\\\\bAmazonbot/|\\\\bAmzn-SearchBot/|\\\\bAmzn-User/|\\\\bMistralAI-User/|\\\\bMistralAI-Index/|\\\\bDuckAssistBot/|\\\\bDuckDuckBot(-Https)?/|\\\\bPetalBot\\\\b)\" and not cf.client.bot)",
+      "action": "block",
+      "enabled": true
+    },
+    {
+      "description": "agentwall defaults.verified: allow",
+      "expression": "((cf.client.bot and cf.verified_bot_category in {\"Search Engine Crawler\"}) or (cf.client.bot and cf.verified_bot_category in {\"AI Crawler\" \"AI Search\"}) or (cf.client.bot and cf.verified_bot_category in {\"AI Assistant\"}))",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall defaults.human: allow",
+      "expression": "(not cf.client.bot and not http.user_agent matches \"(?i)(?:\\\\bGPTBot/|\\\\bOAI-SearchBot/|\\\\bChatGPT-User/|\\\\bClaudeBot/|\\\\bClaude-User/|\\\\bClaude-SearchBot/|\\\\banthropic-ai\\\\b|\\\\bClaude-Web/|\\\\bGooglebot(-Image|-Video|-News)?/|\\\\bGooglebot-Image\\\\b|\\\\bStorebot-Google/|\\\\bGoogleOther\\\\b|\\\\bGoogle-CloudVertexBot\\\\b|\\\\bbingbot/|\\\\bBingPreview/|\\\\bPerplexityBot/|\\\\bPerplexity-User/|\\\\bCCBot/|\\\\bBytespider\\\\b|\\\\bmeta-externalagent/|\\\\bmeta-externalfetcher/|\\\\bFacebookBot/|\\\\bfacebookexternalhit/|\\\\bApplebot/|\\\\bAmazonbot/|\\\\bAmzn-SearchBot/|\\\\bAmzn-User/|\\\\bMistralAI-User/|\\\\bMistralAI-Index/|\\\\bMistralAI-Training/|\\\\bDuckAssistBot/|\\\\bDuckDuckBot(-Https)?/|\\\\bcohere-ai\\\\b|\\\\bcohere-training-data-crawler\\\\b|\\\\bDiffbot\\\\b|\\\\bomgili(bot)?\\\\b|\\\\bImagesiftBot\\\\b|\\\\bYouBot\\\\b|\\\\bTimpibot\\\\b|\\\\bAI2Bot(-Dolma)?\\\\b|\\\\bPetalBot\\\\b|^python-requests/|^Python-urllib/|\\\\baiohttp/|^python-httpx/|\\\\bScrapy/|^Go-http-client/|^curl/|^Wget/|^node-fetch\\\\b|^undici\\\\b|^node$|^axios/|^okhttp/|^Java/|^Apache-HttpClient/|\\\\bHeadlessChrome/|\\\\bPhantomJS/|\\\\bPlaywright\\\\b|\\\\bPuppeteer\\\\b)\")",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    },
+    {
+      "description": "agentwall defaults.unknown: limit 30/min burst 15",
+      "expression": "true",
+      "action": "skip",
+      "enabled": true,
+      "action_parameters": {
+        "ruleset": "current"
+      }
+    }
+  ]
+}

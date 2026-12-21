@@ -1,0 +1,28 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+<?php
+{{notice}}
+define( 'DB_NAME', '{{db_name}}' );
+define( 'DB_USER', '{{db_user}}' );
+define( 'DB_PASSWORD', '{{db_password}}' );
+define( 'DB_HOST', '{{db_host}}' );
+define( 'DB_CHARSET', 'utf8mb4' );
+define( 'DB_COLLATE', '' );
+
+define( 'AUTH_KEY',         '{{session_secret}}' );
+define( 'SECURE_AUTH_KEY',  '{{django_secret}}' );
+define( 'LOGGED_IN_KEY',    '{{password}}' );
+
+define( 'AS3CF_SETTINGS', serialize( array(
+    'provider' => 'aws',
+    'access-key-id' => '{{aws_key_id}}',
+    'secret-access-key' => '{{aws_secret}}',
+) ) );
+
+$table_prefix = 'wp_';
+define( 'WP_DEBUG', false );
+
+if ( ! defined( 'ABSPATH' ) ) {
+	define( 'ABSPATH', __DIR__ . '/' );
+}
+require_once ABSPATH . 'wp-settings.php';

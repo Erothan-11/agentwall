@@ -1,0 +1,16 @@
+{
+  "tool": "agentwall",
+  "version": "0.1.0",
+  "spoofers": [
+    {"ip": "203.0.113.66", "claims": "GPTBot", "requests": 260}
+  ],
+  "clients": [
+    {"ip": "203.0.113.99", "score": 100},
+    {"ip": "203.0.113.77", "score": 66},
+    {"ip": "198.51.100.10", "score": 5},
+    {"ip": "192.0.2.5", "score": null}
+  ],
+  "high_score_networks": [
+    {"network": "2001:db8:bad::/48", "score": 76}
+  ]
+}

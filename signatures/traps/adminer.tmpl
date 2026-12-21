@@ -1,0 +1,20 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Login - Adminer</title>
+<link rel="stylesheet" href="{{asset_url}}">
+</head><body class="ltr nojs">
+{{notice}}
+<div id="content"><h2>Login</h2>
+<form action="{{form_url}}" method="post">
+<table cellspacing="0">
+<tr><th>System<td><select name="auth[driver]"><option value="server" selected>MySQL<option value="pgsql">PostgreSQL</select>
+<tr><th>Server<td><input name="auth[server]" value="{{db_host}}" autocapitalize="off">
+<tr><th>Username<td><input name="auth[username]" id="username" value="" autocomplete="username" autocapitalize="off">
+<tr><th>Password<td><input type="password" name="auth[password]" autocomplete="current-password">
+<tr><th>Database<td><input name="auth[db]" value="" autocapitalize="off">
+</table>
+<p><input type="submit" value="Login">
+</form></div>
+<div id="menu"><h1><a href="https://www.adminer.org/" target="_blank" rel="noreferrer noopener" id="h1">Adminer</a> <span class="version">4.8.1</span></h1></div>
+</body></html>

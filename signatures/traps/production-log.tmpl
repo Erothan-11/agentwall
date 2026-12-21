@@ -1,0 +1,7 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+I, [{{datetime_iso}} #2211]  INFO -- : [{{rid}}] Started GET "/admin/reports" for 192.0.2.44
+I, [{{datetime_iso}} #2211]  INFO -- : [{{rid}}] {{notice}}
+E, [{{datetime_iso}} #2211] ERROR -- : [{{rid}}] PG::ConnectionBad: connection to server at "{{db_host}}" failed: FATAL:  password authentication failed for user "{{db_user}}"
+D, [{{datetime_iso}} #2211] DEBUG -- : [{{rid}}] DATABASE_URL={{postgres_url}}
+D, [{{datetime_iso}} #2211] DEBUG -- : [{{rid}}] AWS credentials loaded: {{aws_key_id}} / {{aws_secret}}

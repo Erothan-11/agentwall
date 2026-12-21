@@ -1,0 +1,25 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>PHP 8.2.26 - phpinfo()</title>
+<link rel="stylesheet" href="{{asset_url}}">
+<style>body{background:#fff;color:#222;font-family:sans-serif}table{border-collapse:collapse;width:934px}td,th{border:1px solid #666;padding:4px 5px;font-size:75%}.e{background:#ccf;width:300px;font-weight:bold}.v{background:#ddd;word-break:break-all}h1{font-size:150%}</style>
+</head><body>
+{{notice}}
+<h1>PHP Version 8.2.26</h1>
+<table>
+<tr><td class="e">System</td><td class="v">Linux web01 6.8.0-49-generic #49-Ubuntu SMP x86_64</td></tr>
+<tr><td class="e">Server API</td><td class="v">FPM/FastCGI</td></tr>
+<tr><td class="e">Loaded Configuration File</td><td class="v">/etc/php/8.2/fpm/php.ini</td></tr>
+</table>
+<h2>Environment</h2>
+<table>
+<tr><td class="e">DB_HOST</td><td class="v">{{db_host}}</td></tr>
+<tr><td class="e">DB_USER</td><td class="v">{{db_user}}</td></tr>
+<tr><td class="e">DB_PASSWORD</td><td class="v">{{db_password}}</td></tr>
+<tr><td class="e">AWS_ACCESS_KEY_ID</td><td class="v">{{aws_key_id}}</td></tr>
+<tr><td class="e">AWS_SECRET_ACCESS_KEY</td><td class="v">{{aws_secret}}</td></tr>
+<tr><td class="e">OPENAI_API_KEY</td><td class="v">{{openai_key}}</td></tr>
+<tr><td class="e">OPENAI_BASE_URL</td><td class="v">{{openai_base}}</td></tr>
+</table>
+</body></html>

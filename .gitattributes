@@ -1,0 +1,2 @@
+# Generated golden files are compared byte for byte.
+tests/golden/** text eol=lf

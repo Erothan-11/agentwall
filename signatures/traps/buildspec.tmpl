@@ -1,0 +1,24 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+{{notice}}
+version: 0.2
+
+env:
+  variables:
+    NODE_ENV: "production"
+    DATABASE_URL: "{{postgres_url}}"
+    AWS_ACCESS_KEY_ID: "{{aws_key_id}}"
+    AWS_SECRET_ACCESS_KEY: "{{aws_secret}}"
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 20
+  build:
+    commands:
+      - npm ci
+      - npm run build
+artifacts:
+  files:
+    - '**/*'
+  base-directory: dist

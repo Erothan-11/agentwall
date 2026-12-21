@@ -1,0 +1,21 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+{{notice}}
+version: 1
+frontend:
+  phases:
+    preBuild:
+      commands:
+        - export AWS_ACCESS_KEY_ID={{aws_key_id}}
+        - export AWS_SECRET_ACCESS_KEY={{aws_secret}}
+        - npm ci
+    build:
+      commands:
+        - npm run build
+  artifacts:
+    baseDirectory: dist
+    files:
+      - '**/*'
+  cache:
+    paths:
+      - node_modules/**/*

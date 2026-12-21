@@ -1,0 +1,15 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="robots" content="noindex,nofollow"><title>Symfony Profiler</title><link rel="stylesheet" href="{{asset_url}}"></head>
+<body>
+{{notice}}
+<h2>Request / Response</h2>
+<table>
+<tr><th>Token</th><td>{{rid}}</td></tr>
+<tr><th>APP_ENV</th><td>prod</td></tr>
+<tr><th>APP_SECRET</th><td>{{session_secret}}</td></tr>
+<tr><th>DATABASE_URL</th><td>{{postgres_url}}</td></tr>
+<tr><th>MAILER_DSN</th><td>smtp://noreply%40example.com:{{password}}@smtp.example.com:587</td></tr>
+</table>
+</body></html>

@@ -1,0 +1,11 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+[debug] [{{datetime_iso}}] ----------------------------------------------------------------------
+[debug] [{{datetime_iso}}] Command:       /usr/local/bin/node /usr/local/bin/firebase deploy --only functions
+[debug] [{{datetime_iso}}] CLI Version:   13.29.1
+[debug] [{{datetime_iso}}] {{notice}}
+[debug] [{{datetime_iso}}] > refreshing access token with scopes: ["email","https://www.googleapis.com/auth/cloud-platform"]
+[debug] [{{datetime_iso}}] Setting env OPENAI_API_KEY={{openai_key}}
+[debug] [{{datetime_iso}}] Setting env OPENAI_BASE_URL={{openai_base}}
+[debug] [{{datetime_iso}}] Setting env DATABASE_URL={{postgres_url}}
+[error] Error: Failed to make request to https://cloudfunctions.googleapis.com/v1/operations

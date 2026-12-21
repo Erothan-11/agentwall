@@ -1,0 +1,49 @@
+{
+  "rules": [
+    {
+      "description": "agentwall match:ai-crawlers: limit 20/min burst 10 per bot",
+      "expression": "(cf.client.bot and cf.verified_bot_category in {\"AI Crawler\" \"AI Search\"})",
+      "action": "block",
+      "enabled": true,
+      "ratelimit": {
+        "characteristics": [
+          "cf.colo.id",
+          "http.request.headers[\"user-agent\"]"
+        ],
+        "period": 60,
+        "requests_per_period": 30,
+        "mitigation_timeout": 60
+      }
+    },
+    {
+      "description": "agentwall match:unverified-ai: limit 6/min burst 3",
+      "expression": "(http.user_agent matches \"(?i)(?:\\\\bBytespider\\\\b|\\\\bmeta-externalagent/|\\\\bFacebookBot/|\\\\bMistralAI-Training/|\\\\bcohere-ai\\\\b|\\\\bcohere-training-data-crawler\\\\b|\\\\bDiffbot\\\\b|\\\\bomgili(bot)?\\\\b|\\\\bImagesiftBot\\\\b|\\\\bYouBot\\\\b|\\\\bTimpibot\\\\b|\\\\bAI2Bot(-Dolma)?\\\\b)\" and not cf.client.bot)",
+      "action": "block",
+      "enabled": true,
+      "ratelimit": {
+        "characteristics": [
+          "cf.colo.id",
+          "ip.src"
+        ],
+        "period": 60,
+        "requests_per_period": 9,
+        "mitigation_timeout": 60
+      }
+    },
+    {
+      "description": "agentwall defaults.unknown: limit 60/min burst 30",
+      "expression": "true",
+      "action": "block",
+      "enabled": true,
+      "ratelimit": {
+        "characteristics": [
+          "cf.colo.id",
+          "ip.src"
+        ],
+        "period": 60,
+        "requests_per_period": 90,
+        "mitigation_timeout": 60
+      }
+    }
+  ]
+}

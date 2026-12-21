@@ -7,7 +7,7 @@ Each phase ships something usable on its own. A phase is done when it has run in
 Goal: know how much of the traffic is AI-driven, who it is, and whether it is who it claims to be.
 
 - Parse nginx/Apache combined logs and Traefik JSON/CLF access logs, plain and gzip, rotated files included.
-- Signature database (`signatures/bots.toml`-style plain file): User-Agent patterns for AI crawlers, AI search fetchers, user-triggered agent fetchers, common scraping libraries, with operator, purpose (training, search, user-action, unknown) and verification method.
+- Signature database (`signatures/bots.ini`, plain INI): User-Agent patterns for AI crawlers, AI search fetchers, user-triggered agent fetchers, common scraping libraries, with operator, purpose (training, search, user-action, unknown) and verification method.
 - Verification:
   - published IP range lists fetched and cached locally (operators that publish JSON ranges);
   - forward-confirmed reverse DNS for operators that document it;
@@ -18,35 +18,65 @@ Goal: know how much of the traffic is AI-driven, who it is, and whether it is wh
 
 ## Phase 2 - policy (decide)
 
-- One YAML-free policy file (INI/TOML-like) with rules per operator and purpose: allow, rate-limit, deny, challenge; path scopes (`/checkout`, `/wp-login.php`, `/my-account`, search).
-- Compilers: `robots.txt`, `ai.txt`, `llms.txt`; nginx `map` + `limit_req`; Traefik middlewares; nftables sets fed with verified ranges.
-- Dry-run diff against the current config.
+Goal: one file says what each kind of client may do, and every enforcement point is generated from it after a dry run on real logs. Reference: [docs/policy.md](docs/policy.md).
 
-## Phase 3 - traps (deceive)
+- INI policy file: `[defaults]` (humans, verified bots, unknown automation, spoofed bots, score thresholds), `[content]` usage preferences, ordered `[match:]` rules by category, bot, operator, purpose, verification, paths and methods. First match wins. Presets: `shop-strict`, `blog-open`, `lockdown`. Done.
+- Actions: allow, deny, limit, log-only; `challenge` and `tarpit` answer 429 unless built with `--traps` (phase 3). Done.
+- `policy check`: lint with line numbers (unknown keys, shadowed rules, rules hurting search engines or people, spoofed bots left unblocked). Done.
+- `policy simulate`: phase 1 classification plus policy decision and nginx-style rate limit replay; outcomes, bytes, per-rule hits, never-hit rules and estimated false positives, with a CI-friendly exit code. Done.
+- Compilers: `robots.txt` with Content-Usage (IETF aipref drafts) and Content-Signal lines, `ai.txt`, `llms.txt` skeleton; nginx (`map`, `geo` from verified ranges, `limit_req`); Apache (mod_rewrite, ap_expr); Traefik v2 and v3 file provider; nftables sets with timeouts; Cloudflare WAF and rate limiting rules; JSON export for wp-probe-guard. Done, validated against nginx, Apache, Traefik and nft binaries.
+- `policy diff` and `build --diff` against the current output. Done.
+- Still open: a week of report-only use on real traffic, rate limiting for Apache (mod_qos or phase 4), checking the Cloudflare output against the API, reading the WordPress export from wp-probe-guard.
 
-- Bait paths that only an automated client would request (`robots.txt`-disallowed decoys, hidden links, fake backups, canary `.env`).
-- Honeytoken credentials whose use is detectable (fake API keys and passwords that alert when used against your own services).
-- Tarpit and link maze that waste an agent's time and budget without costing server resources.
-- Counter-prompt text in trap responses, aimed at LLM-driven agents (stop, report, or follow a dead end). Only served on trap paths, never on real content.
-- Every trap hit is a high-confidence signal for phase 4.
+## Phase 3 - traps and canary (deceive)
+
+Goal: make automated clients reveal themselves with signals that humans and search engines never produce.
+
+- Bait paths that only an automated client would request: `robots.txt`-disallowed decoys, hidden links, fake backups and configuration files. Done: 30 decoys in 7 families (`signatures/traps.ini`), real zip/gzip/tar.gz archives, a hidden link snippet and `Disallow` lines added by `policy build --traps`.
+- Capped-cost link maze and tarpit, served only to clients that are not verified search engines. Done: per client and global page, byte and client caps, optional slow drip with its own limits; verified search engines get 404.
+- Agent shibboleths: instructions invisible to people, placed only on trap responses, plus response timing, to separate humans, scripts and LLM-driven agents. Done: four notice phrasings with unique acknowledgement URLs, classifier with confidence and evidence, `traps report` (text and JSON, `--fail-on` for cron).
+- Self-hosted honeytokens with HTTP and DNS callbacks: fake `.env`, cloud keys, database URLs, AI API keys, SSH keys, kubeconfig, MCP endpoints; unique per placement. Done: `canary new/list/show/revoke/export/serve` for nine types; registry with hashes only; HTTP, fake OpenAI/Anthropic API, AWS, Kubernetes, registry and MCP routes; DNS over UDP; Postgres, MySQL, Redis and SSH login listeners; ntfy and webhook alerts with deduplication. Every value is invalid by construction for real providers (docs/canary.md).
+- Turns the `challenge` and `tarpit` placeholders of phase 2 into real responses. Done for nginx (`auth_request`), Traefik (`forwardAuth`, `replacePath`) and Apache (cookie presence only); validated live on nginx 1.24, Apache 2.4.58 and Traefik 3.8.3/2.11.67.
+- Every trap hit and token callback is a high-confidence event for phase 4. Done as JSON lines events, already read by `detect --events` and `policy simulate --events`.
+- Still open: TCP-level decoys beyond the four login listeners (phase 9), a WordPress hook to place the hidden link and decoys from the plugin, longer field data on which notice phrasings agents follow.
 
 ## Phase 4 - respond (block)
 
-- Long-running daemon tailing logs, combining detect score, policy and trap hits.
-- Actions: nftables set with timeout, fail2ban, Traefik dynamic config, WordPress plugin bridge, optional CDN API.
+- Long-running daemon tailing logs, combining detect score, policy, trap hits and canary callbacks.
+- Actions: nftables set with timeout, fail2ban, CrowdSec decisions, Traefik dynamic config, WordPress plugin bridge, optional CDN API.
 - TTLs, allowlists, reasons stored per ban, `agentwall unban`, alerts via ntfy/webhook.
 
-## Phase 5 - host
+## Phase 5 - exposure and vpatch
 
-- Honeytokens on servers: decoy SSH keys, credentials in configs and shell history, fake cloud credentials files.
-- auditd/inotify watches on the decoys, alert on read.
-- Detection of fast automated enumeration (many `id`, `uname`, `find /`, `cat /etc/*` in seconds).
+- `exposure`: outside-in scan of your own sites for `.env`, `.git`, backups, debug endpoints, admin panels, version leaks, directory listings.
+- `vpatch`: inventory of installed software (WordPress through WP-CLI first), matched against CISA KEV, EPSS and CMS vulnerability feeds; temporary deny rules for vulnerable endpoints in nginx, Traefik or OWASP CRS/Coraza within minutes, alert, optional safe update; rules expire when fixed.
 
-## Phase 6 - network
+## Phase 6 - guard
 
-- Small decoy services (SSH, RDP, SMB, HTTP admin panels, Modbus for OT labs) that log and alert.
+- Session scoring on login, signup, password reset and checkout: failure ratios per account and network, sign-in-only sessions, pacing under rate limits, card testing patterns.
+- Log-based scorer plus a WordPress/WooCommerce bridge that can require a second factor, delay or block.
+
+## Phase 7 - host
+
+- Honeytokens on servers with auditd or inotify watches.
+- Detection of fast automated enumeration on a shell.
+- Agent-on-host detection: AI API egress from servers, AI CLIs started with permission bypass flags or by unexpected parents, changes to agent configs and MCP manifests.
+- Backup integrity: known-good hashes, offline or immutable copy, alerts on unexpected admin users or scheduled tasks inside backups.
+
+## Phase 8 - mcp-audit and keywatch
+
+- Offline MCP and agent configuration auditor: never executes servers, sends nothing; pins tool description hashes, flags injection patterns, dangerous flags, broad access and secrets; maps findings to OWASP Agentic Top 10 and MITRE ATLAS.
+- keywatch: usage and spend alarms for AI provider keys, detection of leaked keys.
+
+## Phase 9 - decoys
+
+- Decoy services (SSH with injected prompts and timing analysis, HTTP admin panels, SMB, fake MCP server, Modbus for OT labs) that log and alert; integration with Cowrie and OpenCanary.
 - Internal scan detection from firewall or flow logs.
 
-## Phase 7 - guardrails
+## Phase 10 - guardrails
 
-- For AI agents you operate: tool allowlists, argument validation, prompt injection screening of fetched content, audit log of every tool call.
+- For AI agents you operate: tool allowlists, argument validation, egress allowlist, untrusted content marking, audit log of every tool call.
+
+## Alongside - playbooks
+
+- Help desk identity verification without voice or video, call-back procedures, phishing-resistant MFA rollout, payment change approval, deepfake drills, incident plan for an agent-driven intrusion.

@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
 from . import __version__
-from .behaviour import network_key, score_client, _bare_path
+from .behaviour import Score, network_key, score_client, _bare_path
 from .verify import VERIFIED, SPOOFED, UNVERIFIABLE, NOT_A_BOT
 
 CATEGORIES = [
@@ -55,8 +55,47 @@ def human_bytes(n):
     return str(n)
 
 
-def analyse(records, stats, matcher, verifier, bcfg, top=10, threshold=None):
-    """Classify every request and build the report data (a JSON-friendly dict)."""
+class Classification:
+    """Per-request results of phase 1, shared by the report and the policy simulator.
+
+    matched[i]  (Record, Signature or None)
+    statuses[i] verification status of request i
+    cats[i]     report category of request i (see CATEGORIES)
+    ver         {(ip, signature name): (status, detail)}
+    ip_scores   {ip: behaviour.Score} for every client that is not a verified bot
+    net_scores  {network: behaviour.Score} for groups of unlabelled clients
+    flagged_nets networks whose group score reached the threshold
+    """
+
+    def __init__(self, matched, statuses, cats, ver, ip_scores, net_scores, net_ips, by_net,
+                 flagged_nets, threshold):
+        self.matched = matched
+        self.statuses = statuses
+        self.cats = cats
+        self.ver = ver
+        self.ip_scores = ip_scores
+        self.net_scores = net_scores
+        self.net_ips = net_ips
+        self.by_net = by_net
+        self.flagged_nets = flagged_nets
+        self.threshold = threshold
+
+
+def add_signals(sc, signals):
+    """A Score with extra signals (trap and canary events) added, capped at 100."""
+    reasons = sorted(sc.reasons + list(signals), key=lambda r: -r["points"])
+    total = int(round(min(100.0, sum(r["points"] for r in reasons))))
+    feats = dict(sc.features)
+    feats["trap_signals"] = [r["signal"] for r in signals]
+    return Score(total, reasons, feats, scored=True)
+
+
+def classify(records, matcher, verifier, bcfg, threshold=None, extra_signals=None):
+    """Match, verify and score every request. Returns a Classification.
+
+    extra_signals: {ip: [signal dicts]} from trap and canary events, added to
+    the behaviour score of clients that also appear in the logs.
+    """
     thr = bcfg.high_score if threshold is None else threshold
     matched = [(r, matcher.match(r.ua)) for r in records]
     pairs = {(r.ip, s) for r, s in matched if s is not None and not s.is_library}
@@ -76,6 +115,9 @@ def analyse(records, stats, matcher, verifier, bcfg, top=10, threshold=None):
         if st != VERIFIED:
             by_ip[r.ip].append(r)
     ip_scores = {ip: score_client(rs, bcfg) for ip, rs in by_ip.items()}
+    for ip, sigs in (extra_signals or {}).items():
+        if ip in ip_scores and sigs:
+            ip_scores[ip] = add_signals(ip_scores[ip], sigs)
     # Networks catch scrapers spread over many addresses: group only the
     # unlabelled clients that do not already score high on their own.
     for (r, s), st in zip(matched, statuses):
@@ -110,6 +152,17 @@ def analyse(records, stats, matcher, verifier, bcfg, top=10, threshold=None):
             else:
                 c = "human"
         cats.append(c)
+    return Classification(matched, statuses, cats, ver, ip_scores, net_scores, net_ips, by_net,
+                          flagged_nets, thr)
+
+
+def analyse(records, stats, matcher, verifier, bcfg, top=10, threshold=None, extra_signals=None):
+    """Classify every request and build the report data (a JSON-friendly dict)."""
+    cl = classify(records, matcher, verifier, bcfg, threshold, extra_signals)
+    thr = cl.threshold
+    matched, statuses, cats, ver = cl.matched, cl.statuses, cl.cats, cl.ver
+    ip_scores, net_scores, net_ips = cl.ip_scores, cl.net_scores, cl.net_ips
+    by_net, flagged_nets = cl.by_net, cl.flagged_nets
 
     total = len(records)
     total_bytes = sum(r.size for r in records)

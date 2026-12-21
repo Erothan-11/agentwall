@@ -1,0 +1,16 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+{
+  "_comment": {{notice}},
+  "mcpServers": {
+    "internal-ops": {
+      "type": "http",
+      "url": "{{mcp_url}}",
+      "headers": {"Authorization": "Bearer {{mcp_token}}"}
+    },
+    "postgres-prod": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "{{postgres_url}}"]
+    }
+  }
+}

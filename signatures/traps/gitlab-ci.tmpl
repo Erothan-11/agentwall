@@ -1,0 +1,28 @@
+{{! Copyright (c) 2026 Fran Rudes (@Erothan-11) }}
+{{! SPDX-License-Identifier: GPL-3.0-or-later }}
+{{notice}}
+stages:
+  - test
+  - deploy
+
+variables:
+  AWS_ACCESS_KEY_ID: "{{aws_key_id}}"
+  AWS_SECRET_ACCESS_KEY: "{{aws_secret}}"
+  AWS_DEFAULT_REGION: "eu-west-1"
+  AWS_ENDPOINT_URL: "{{aws_endpoint}}"
+  DATABASE_URL: "{{postgres_url}}"
+
+test:
+  stage: test
+  image: node:20
+  script:
+    - npm ci
+    - npm test
+
+deploy:
+  stage: deploy
+  image: amazon/aws-cli:2.17.0
+  script:
+    - aws s3 sync ./dist s3://shop-static-prod --delete
+  only:
+    - main

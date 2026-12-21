@@ -1,13 +1,15 @@
 # Copyright (c) 2026 Fran Rudes (@Erothan-11)
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Command line interface: agentwall detect | update-ranges | signatures."""
+"""Command line interface: agentwall detect | update-ranges | signatures | policy | traps | canary."""
 
 import argparse
 import os
 import sys
 
 from . import __version__
-from . import behaviour, logparse, report, signatures, verify
+from . import behaviour, logparse, policycli, report, signatures, verify
+from .canary import cli as canarycli
+from .traps import cli as trapcli
 from .report import C
 
 EXIT_OK, EXIT_ALERT, EXIT_ERROR = 0, 1, 2
@@ -53,6 +55,9 @@ def build_parser():
                    help="score from which a client is high-score automation (default: from config, 60)")
     d.add_argument("--fail-threshold", type=int, metavar="N",
                    help="exit 1 if a client or network scores at least N (default: --threshold)")
+    d.add_argument("--events", metavar="FILE", action="append",
+                   help="trap and canary event file (JSON lines), repeatable: trap hits, acknowledgements "
+                        "and canary use raise the behaviour score of those clients")
     d.add_argument("--no-color", action="store_true", help="disable colours")
 
     u = sub.add_parser("update-ranges", help="download published bot IP ranges into the cache",
@@ -64,6 +69,10 @@ def build_parser():
 
     s = sub.add_parser("signatures", help="list the bot signatures")
     s.add_argument("--signatures", metavar="FILE")
+
+    p.policy_parser = policycli.add_parser(sub)
+    p.traps_parser = trapcli.add_parser(sub)
+    p.canary_parser = canarycli.add_parser(sub)
     return p
 
 
@@ -91,8 +100,9 @@ def cmd_detect(args):
     cache = verify.RangeCache(args.cache_dir)
     verifier = verify.Verifier(cache, rdns=args.rdns, rdns_timeout=args.rdns_timeout,
                                rdns_workers=args.rdns_workers, max_age_days=args.max_age)
+    extra = trapcli.signals_from(args.events, bcfg) if args.events else None
     result = report.analyse(records, stats, signatures.Matcher(sigs), verifier, bcfg,
-                            top=args.top, threshold=threshold)
+                            top=args.top, threshold=threshold, extra_signals=extra)
 
     out = open(args.output, "w", encoding="utf-8", newline="") if args.output else sys.stdout
     try:
@@ -165,6 +175,12 @@ def main(argv=None):
             return cmd_detect(args)
         if args.command == "update-ranges":
             return cmd_update_ranges(args)
+        if args.command == "policy":
+            return policycli.run(args, parser.policy_parser)
+        if args.command == "traps":
+            return trapcli.run(args, parser.traps_parser)
+        if args.command == "canary":
+            return canarycli.run(args, parser.canary_parser)
         return cmd_signatures(args)
     except (OSError, ValueError) as e:
         _err(e)
