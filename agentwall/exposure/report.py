@@ -31,6 +31,8 @@ def render_terminal(results, refused, out, show_info=True):
         _section(out, "%s (%s)%s" % (r["url"], r["address"], ", WordPress" if r["wordpress"] else ""))
         out.write("  %d requests%s, verified by %s\n" % (r["requests"], ", request cap reached: some checks not run"
                                                          if r["cap_reached"] else "", r.get("verified_by", "-")))
+        for line in r.get("allowlist_hint") or []:
+            out.write("  %s%s%s\n" % (C.DIM, line, C.NC))
         shown = [f for f in r["findings"] if show_info or f["severity"] != "info"]
         if not shown:
             out.write("  nothing found\n")

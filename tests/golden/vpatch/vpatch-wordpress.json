@@ -1,0 +1,53 @@
+{
+  "note": "Read by the agentwall vpatch bridge mu-plugin (contrib/vpatch-wp). Written by agentwall vpatch; changes here are overwritten.",
+  "rules": [
+    {
+      "args": [],
+      "covers": "www.example.com: bricks@1.9.6",
+      "expires": "2027-01-09T00:00:00Z",
+      "id": "bricks-render-element",
+      "methods": [],
+      "note": "CVE-2024-25600 unauthenticated remote code execution through the render_element REST route",
+      "paths": [],
+      "query": [],
+      "routes": [
+        "/bricks/v1/render_element"
+      ]
+    },
+    {
+      "args": [
+        [
+          "action",
+          "uploadFontIcon"
+        ]
+      ],
+      "covers": "www.example.com: kaswara@3.0.1",
+      "expires": "2027-01-09T00:00:00Z",
+      "id": "kaswara-upload-font-icon",
+      "methods": [
+        "POST"
+      ],
+      "note": "CVE-2021-24284 unauthenticated arbitrary file upload through the uploadFontIcon AJAX action; no fixed version",
+      "paths": [
+        "^/wp-admin/admin-ajax\\.php$"
+      ],
+      "query": [],
+      "routes": []
+    },
+    {
+      "args": [],
+      "covers": "www.example.com: wp-file-manager@6.0",
+      "expires": "2027-01-09T00:00:00Z",
+      "id": "wp-file-manager-connector",
+      "methods": [],
+      "note": "CVE-2020-25213 unauthenticated file upload through the elFinder example connector",
+      "paths": [
+        "^/wp-content/plugins/wp-file-manager/lib/php/connector\\.minimal\\.php$"
+      ],
+      "query": [],
+      "routes": []
+    }
+  ],
+  "tool": "vpatch",
+  "version": 1
+}

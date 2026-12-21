@@ -34,7 +34,11 @@ def add_parser(sub):
         x.add_argument("--target-file", metavar="FILE", help="one target per line: URL [verified-by METHOD[:TOKEN]]")
         x.add_argument("--token-file", metavar="FILE")
         x.add_argument("--method", choices=("file", "dns"), help="proof to check (default: file, then dns)")
-        x.add_argument("--dns-server", metavar="IP", help="resolver for the DNS proof (default: /etc/resolv.conf)")
+        x.add_argument("--dns-server", metavar="IP[,IP]",
+                       help="resolvers for the DNS proof, asked in order (default: /etc/resolv.conf, "
+                            "or 'ipconfig /all' on Windows)")
+        x.add_argument("--dns-public", action="store_true",
+                       help="also ask 1.1.1.1, 9.9.9.9 and 8.8.8.8 (opt-in: they learn the host name)")
         x.add_argument("--i-own-this", action="store_true",
                        help="skip the proof for loopback and private addresses only (labs)")
         x.add_argument("--timeout", type=float, metavar="SEC", help="per request (default 10)")
@@ -67,7 +71,7 @@ def add_parser(sub):
     return p
 
 
-CONFIG_KEYS = ("targets", "target_file", "token_file", "method", "dns_server", "timeout", "rate", "concurrency",
+CONFIG_KEYS = ("targets", "target_file", "token_file", "method", "dns_server", "dns_public", "timeout", "rate", "concurrency",
                "max_requests", "max_body", "checks", "wordpress", "catalogue", "traps", "fail_on", "events",
                "emit_rules", "emit_targets")
 DEFAULTS = {"timeout": 10.0, "rate": 2.0, "concurrency": 2, "max_requests": 300, "max_body": 65536,
@@ -110,7 +114,7 @@ def apply_config(args):
                 v = float(v)
             elif k in ("concurrency", "max_requests", "max_body"):
                 v = int(v)
-            elif k == "traps":
+            elif k in ("traps", "dns_public"):
                 v = v.lower() in ("yes", "true", "1")
             elif k == "fail_on" and v not in FAIL_LEVELS:
                 raise ValueError("[exposure] fail_on must be one of %s" % ", ".join(FAIL_LEVELS))
@@ -158,14 +162,18 @@ def verify(t, method, token, args, tokens, client):
                 return True, "file %s" % ownership.well_known_path(token)
             tried.append("file: %s answered %s" % (ownership.well_known_path(token), r.status or r.error))
         elif m == "dns":
-            server = args.dns_server or ownership.system_resolver()
-            if not server:
-                tried.append("dns: no resolver (--dns-server)")
+            servers = ownership.resolvers([args.dns_server] if args.dns_server else [],
+                                          public=bool(getattr(args, "dns_public", False)))
+            if not servers:
+                tried.append("dns: no resolver found (give --dns-server IP, or --dns-public to ask "
+                             "%s)" % ", ".join(ownership.PUBLIC_RESOLVERS))
                 continue
-            ok, name = ownership.dns_proof_ok(t.host, token, server, timeout=min(args.timeout, 5))
+            detail = []
+            ok, name = ownership.dns_proof_ok(t.host, token, servers, timeout=min(args.timeout, 5), detail=detail)
             if ok:
                 return True, "dns TXT on %s" % name
-            tried.append("dns: no 'agentwall-verify=<token>' TXT on %s or _agentwall.%s" % (t.host, t.host))
+            tried.append("dns: no 'agentwall-verify=<token>' TXT on %s or _agentwall.%s (asked %s)"
+                         % (t.host, t.host, ", ".join(servers)) + (": " + "; ".join(detail[:3]) if detail else ""))
     return False, "ownership not proven (%s)" % "; ".join(tried)
 
 
@@ -227,6 +235,9 @@ def cmd_scan(args):
             continue
         res = Scan(t, client, cat, args.concurrency, args.wordpress, checks, trap_matcher).run()
         res["verified_by"] = how
+        src = ownership.source_address(t.ip, t.port) if t.ip else None
+        res["source_address"] = src
+        res["allowlist_hint"] = ownership.allowlist_hint(src, t.ip) if src else []
         results.append(res)
     out = open(args.output, "w", encoding="utf-8", newline="") if args.output else sys.stdout
     try:
@@ -254,6 +265,10 @@ def cmd_scan(args):
         sys.stderr.write("agentwall exposure: deny rules for %d check(s) written to %s\n"
                          % (len(report.deny_rules(results)), args.emit_rules))
     if refused:
+        # Refused or unverified targets always fail the run, even when the
+        # other targets are clean: a cron job must notice a proof that broke.
+        sys.stderr.write("agentwall exposure: %d of %d target(s) refused (not verified, not scanned); exit 2\n"
+                         % (len(refused), len(refused) + len(results)))
         return EXIT_ERROR
     return EXIT_ALERT if report.failing(results, args.fail_on) else EXIT_OK
 

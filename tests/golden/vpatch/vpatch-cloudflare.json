@@ -23,7 +23,7 @@
   "partial": [
     {
       "rule": "kaswara-upload-font-icon",
-      "why": "query string form only: body parameters (action) are not visible here: only the query string form is denied; use the ModSecurity/Coraza rule for the body"
+      "why": "query string form only: body parameters (action) are not visible here: only the query string form is denied; use the ModSecurity/Coraza rule or the WordPress bridge for the body"
     }
   ]
 }

@@ -44,12 +44,20 @@ NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]*$")
 
 
 class Component:
-    __slots__ = ("site", "type", "slug", "version", "status", "update_version", "source", "confidence", "evidence")
+    __slots__ = ("site", "type", "slug", "version", "status", "update_version", "source", "confidence", "evidence",
+                 "ecosystem", "name", "vendor", "product")
 
     def __init__(self, site, ctype, slug, version, status="", update_version="", source="wp-cli",
-                 confidence="high", evidence=""):
+                 confidence="high", evidence="", ecosystem="", name=""):
         self.site = site or "-"
         self.type = ctype
+        # type 'package' (OSV ecosystem + name, see packages.py) and 'app'
+        # (a self-hosted application or appliance, see signatures/apps.ini)
+        # carry an ecosystem; WordPress components do not.
+        self.ecosystem = ecosystem or ""
+        self.name = str(name or slug).strip()
+        self.vendor = ""
+        self.product = ""
         self.slug = str(slug).strip().lower()
         self.version = (str(version).strip() if version not in (None, "") else "")
         self.status = status or ""
@@ -60,13 +68,18 @@ class Component:
 
     @property
     def key(self):
+        if self.type == "package":
+            return "package:%s:%s" % (self.ecosystem, self.name)
         return "%s:%s" % (self.type, self.slug)
 
     def label(self):
-        return "%s@%s" % (self.slug, self.version or "?")
+        return "%s@%s" % (self.name if self.type == "package" else self.slug, self.version or "?")
 
     def as_dict(self):
-        return {k: getattr(self, k) for k in self.__slots__ if getattr(self, k) not in ("", None)}
+        d = {k: getattr(self, k) for k in self.__slots__ if getattr(self, k) not in ("", None)}
+        if d.get("name") == self.slug:
+            del d["name"]
+        return d
 
 
 class CommandFailed(RuntimeError):
@@ -170,7 +183,30 @@ def components(doc, source=None):
                     uv = ""
                 out.append(Component(site, ctype, p["name"], p.get("version", ""), p.get("status", ""), uv,
                                      p.get("source", src), p.get("confidence", conf), p.get("evidence", "")))
+        for p in d.get("packages") or []:
+            if isinstance(p, dict) and p.get("name") and p.get("ecosystem"):
+                out.append(Component(p.get("site") or site, "package", p["name"], p.get("version", ""), "installed",
+                                     "", p.get("source", src), p.get("confidence", conf), p.get("evidence", ""),
+                                     p["ecosystem"], p["name"]))
+        for p in d.get("apps") or []:
+            if isinstance(p, dict) and p.get("name"):
+                out.append(app_component(p.get("site") or site, p["name"], p.get("version", ""),
+                                         p.get("source", src), p.get("confidence", conf), p.get("evidence", "")))
     return out
+
+
+def app_component(site, app, version, source, confidence, evidence=""):
+    """A self-hosted application (signatures/apps.ini name). When the catalogue
+    maps it to an OSV package, ecosystem and name are filled so OSV records
+    match it too."""
+    from . import apps
+    c = Component(site, "app", app, version, "", "", source, confidence, evidence)
+    spec = apps.load().get(c.slug)
+    if spec is not None:
+        c.vendor, c.product = spec.vendor, spec.product
+        if spec.osv:
+            c.ecosystem, c.name = spec.osv
+    return c
 
 
 def load_file(path):
@@ -188,6 +224,12 @@ def from_exposure(report):
                 continue
             site = t.get("host") or "-"
             key = (site, c.get("type"), c.get("slug"))
+            if c.get("type") == "app":
+                # Version from a login page or an API answer: medium when the
+                # fingerprint read a version the application states itself.
+                sites[key] = app_component(site, c["slug"], c.get("version", ""), "passive",
+                                           c.get("confidence", "low"), f.get("check", ""))
+                continue
             sites[key] = Component(site, c.get("type", "plugin"), c["slug"], c.get("version", ""), "", "",
                                    "passive", "low", f.get("check", ""))
     return list(sites.values())

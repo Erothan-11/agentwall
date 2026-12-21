@@ -419,7 +419,9 @@ class Rules(unittest.TestCase):
             with open(p, encoding="utf-8") as f:
                 self.assertEqual(text, f.read(), name)
         http_conf = files["vpatch-http.conf"]
-        self.assertIn("rest_route=(?:/|%2F)bricks", http_conf)
+        self.assertIn(")=(?:/|%2F)(?:b|%62)(?:r|%72)(?:i|%69)", http_conf)     # rest_route=/bricks, encodings too
+        wp = json.loads(files["vpatch-wordpress.json"])
+        self.assertIn(["/bricks/v1/render_element"], [r["routes"] for r in wp["rules"]])
         self.assertIn("only the query string form is denied", http_conf)
         self.assertIn("ARGS:action", files["vpatch-modsecurity.conf"])
         self.assertIn("expires 2027-01-09T00:00:00Z", http_conf)

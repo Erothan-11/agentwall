@@ -1,0 +1,41 @@
+# Copyright (c) 2026 Fran Rudes (@Erothan-11)
+# SPDX-License-Identifier: GPL-3.0-or-later
+# want|METHOD|url  (deny = 403 expected, pass = anything else)
+deny|POST|/wp-content/plugins/wp-automatic/inc/csv.php
+deny|GET|/wp-content/plugins/wp-automatic/inc/csv%2ephp
+pass|GET|/wp-content/plugins/wp-automatic/js/main.js
+deny|POST|/wp-json/hc/v1/themehunk-import
+deny|POST|/index.php?rest_route=%2Fhc%2Fv1%2Fthemehunk-import
+deny|POST|/?rest%5Froute=/hc/v1/themehunk-import
+deny|POST|/?rest.route=/hc/v1/themehunk-import
+pass|GET|/wp-json/hc/v1/themehunk-import
+deny|POST|/wp-json/reallysimplessl/v1/two_fa/skip_onboarding
+deny|POST|/?rest_route=/sure-triggers/v1/automation/action
+pass|POST|/wp-json/sure-triggers/v1/other
+deny|GET|/wp-admin/admin-ajax.php?action=duplicator_download&file=../wp-config.php
+deny|GET|/wp-admin/admin-ajax.php?file=%2E%2E%2Fwp-config.php&action=duplicator%5Fdownload
+pass|GET|/wp-admin/admin-ajax.php?action=duplicator_download&file=backup.zip
+deny|GET|/wp-admin/admin-ajax.php?action=duplicator_init&file=..%2f..%2fwp-config.php
+deny|GET|/setup/setupadministrator.action
+deny|GET|/SETUP/setupadministrator.action
+pass|GET|/server-info.action
+deny|POST|/json/setup-restore.action?synchronous=true
+deny|POST|/secure/ContactAdministrators!default.jspa
+deny|POST|/cli?remoting=false
+pass|GET|/client/
+deny|GET|/api/snapshots/AbCdEf
+pass|GET|/api/dashboards/uid/x
+deny|GET|/wp-admin/admin-post.php?swp_debug=load_options
+deny|GET|/wp-admin/admin-post.php?swp.debug=load_options
+deny|GET|/wp-admin/admin-post.php?%73wp%5Fdebug=lo%61d_options
+deny|GET|/wp-admin/admin-post.php?swp+debug=load_options
+pass|GET|/wp-admin/admin-post.php?swp-debug=load_options
+pass|GET|/wp-admin/admin-post.php?xswp_debug=load_options
+deny|POST|/wp-admin/admin-ajax.php?action=upload%46ontIcon
+deny|POST|/wp-admin/admin-ajax.php?%61ction=uploadFontIcon
+pass|GET|/wp-admin/admin-ajax.php?action=uploadFontIcon
+deny|GET|/wp-json/bricks/v1/render_element
+deny|GET|/?rest_route=%2fbricks%2fv1%2frender%5felement
+pass|GET|/wp-json/bricks/v1/other
+deny|GET|/wp-content/plugins/wp-file-manager/lib/php/connector.minimal.php
+pass|GET|/

@@ -56,6 +56,37 @@ def normalise_host(host):
     return h
 
 
+def source_address(ip, port=443):
+    """The local address this host uses towards ip (no packet is sent: a UDP
+    socket is connected, which only picks a route). None if there is no route."""
+    try:
+        fam = socket.AF_INET6 if ":" in ip else socket.AF_INET
+        s = socket.socket(fam, socket.SOCK_DGRAM)
+        try:
+            s.connect((ip, port or 443))
+            return s.getsockname()[0]
+        finally:
+            s.close()
+    except (OSError, ValueError):
+        return None
+
+
+def allowlist_hint(src, target_ip):
+    """Lines telling the operator how to keep respond from banning this scan."""
+    if not src:
+        return []
+    if src == target_ip:
+        return ["scanning from %s, the site's own address: respond never bans this host's addresses" % src,
+                "(allow_own_addresses = yes, the default), so nothing to allowlist."]
+    if is_lab_address(src) and not is_lab_address(target_ip):
+        return ["scanning from %s, a private address: the site sees your router's public address instead." % src,
+                "If 'agentwall respond' runs there, add that public address to [safety] allowlist for the scan,",
+                "or run the scan from a host with a fixed address (the server itself, a second VPS)."]
+    net = "%s/%d" % (src, 128 if ":" in src else 32)
+    return ["scanning from %s. If 'agentwall respond' protects this site, allowlist it first:" % src,
+            "  [safety]", "  allowlist = 127.0.0.0/8 ::1 %s" % net]
+
+
 def is_lab_address(ip):
     a = ipaddress.ip_address(ip)
     if a.version == 6 and a.ipv4_mapped:
@@ -125,16 +156,95 @@ def file_proof_ok(body, token):
 
 # ----------------------------------------------------------------- DNS TXT
 
-def system_resolver(path="/etc/resolv.conf"):
+PUBLIC_RESOLVERS = ("1.1.1.1", "9.9.9.9", "8.8.8.8")
+_IP_TOKEN = re.compile(r"^[0-9A-Fa-f:.]+(?:%\w+)?$")
+
+
+def _is_ip(text):
+    try:
+        ipaddress.ip_address(text.split("%", 1)[0])
+        return True
+    except ValueError:
+        return False
+
+
+def resolv_conf_servers(path="/etc/resolv.conf"):
+    out = []
     try:
         with open(path, encoding="utf-8") as f:
             for line in f:
                 parts = line.split()
-                if len(parts) >= 2 and parts[0] == "nameserver":
-                    return parts[1]
+                if len(parts) >= 2 and parts[0] == "nameserver" and _is_ip(parts[1]) and parts[1] not in out:
+                    out.append(parts[1])
     except OSError:
         pass
-    return None
+    return out
+
+
+def parse_ipconfig(text):
+    """DNS servers from 'ipconfig /all' output, any display language: the line
+    whose label mentions DNS and whose value is an address, plus the address-only
+    lines that follow it."""
+    out, inside = [], False
+    for line in (text or "").splitlines():
+        if ":" in line and "." in line.split(":", 1)[0] and " : " in line:
+            label, _, value = line.partition(" : ")
+            value = value.strip()
+            inside = "DNS" in label.upper() and _is_ip(value) and "SUFFIX" not in label.upper() \
+                and "SUFIJO" not in label.upper()
+            if inside and value not in out:
+                out.append(value)
+            continue
+        v = line.strip()
+        if inside and v and _IP_TOKEN.match(v) and _is_ip(v):
+            if v not in out:
+                out.append(v)
+        else:
+            inside = False
+    # Windows lists these site-local placeholders when no IPv6 resolver is set.
+    return [s.split("%", 1)[0] for s in out if not s.lower().startswith("fec0:0:0:ffff::")]
+
+
+def windows_servers(runner=None):
+    """Resolvers of this Windows host, from the read-only 'ipconfig /all'."""
+    import subprocess
+    try:
+        if runner:
+            text = runner(["ipconfig", "/all"])
+        else:
+            text = subprocess.run(["ipconfig", "/all"], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                  stdin=subprocess.DEVNULL, timeout=10).stdout.decode("utf-8", "replace")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    return parse_ipconfig(text)
+
+
+def system_resolvers(path="/etc/resolv.conf"):
+    servers = resolv_conf_servers(path)
+    if not servers and os.name == "nt":
+        servers = windows_servers()
+    return servers
+
+
+def system_resolver(path="/etc/resolv.conf"):
+    s = system_resolvers(path)
+    return s[0] if s else None
+
+
+def resolvers(explicit=None, public=False, path="/etc/resolv.conf"):
+    """Resolvers to ask, in order: --dns-server (comma separated) or [exposure]
+    dns_server, else the system ones; the well-known public resolvers are
+    added only when the operator opts in (--dns-public)."""
+    out = []
+    for item in explicit or []:
+        for s in str(item).replace(",", " ").split():
+            if s not in out:
+                out.append(s)
+    if not out:
+        out = system_resolvers(path)
+    if public:
+        out += [s for s in PUBLIC_RESOLVERS if s not in out]
+    return out
 
 
 def _query(name, qtype=16, qid=None):
@@ -178,7 +288,33 @@ def parse_txt_answer(data, qid):
     return out
 
 
-def txt_lookup(name, server, port=53, timeout=3.0):
+def _truncated(data):
+    return len(data) >= 4 and bool(struct.unpack(">H", data[2:4])[0] & 0x0200)
+
+
+def txt_lookup_tcp(name, server, port=53, timeout=3.0):
+    """The same query over TCP (RFC 7766), used when the UDP answer is truncated."""
+    qid, pkt = _query(name)
+    with socket.create_connection((server, port), timeout=timeout) as s:
+        s.settimeout(timeout)
+        s.sendall(struct.pack(">H", len(pkt)) + pkt)
+        head = b""
+        while len(head) < 2:
+            chunk = s.recv(2 - len(head))
+            if not chunk:
+                raise DNSError("TCP answer closed early")
+            head += chunk
+        n = struct.unpack(">H", head)[0]
+        data = b""
+        while len(data) < n:
+            chunk = s.recv(n - len(data))
+            if not chunk:
+                raise DNSError("TCP answer closed early")
+            data += chunk
+    return parse_txt_answer(data, qid)
+
+
+def txt_lookup(name, server, port=53, timeout=3.0, tcp_fallback=True):
     qid, pkt = _query(name)
     fam = socket.AF_INET6 if ":" in server else socket.AF_INET
     s = socket.socket(fam, socket.SOCK_DGRAM)
@@ -191,24 +327,40 @@ def txt_lookup(name, server, port=53, timeout=3.0):
             if addr[0] != server:
                 continue
             try:
-                return parse_txt_answer(data, qid)
+                answer = parse_txt_answer(data, qid)
             except DNSError as e:
                 if "not our answer" in str(e):
                     continue
                 raise
+            if _truncated(data) and tcp_fallback:
+                return txt_lookup_tcp(name, server, port, timeout)
+            return answer
         raise socket.timeout("no answer")
     finally:
         s.close()
 
 
-def dns_proof_ok(host, token, server, port=53, timeout=3.0):
+def dns_proof_ok(host, token, servers, port=53, timeout=3.0, detail=None):
+    """(True, name) when any resolver returns the token on host or _agentwall.host.
+
+    servers: one address or a list, asked in order. detail, if a list, gets one
+    line per resolver that failed, so a refusal can say why."""
     want = "agentwall-verify=" + token
-    for name in (host, "_agentwall." + host):
-        try:
-            if any(t.strip() == want for t in txt_lookup(name, server, port, timeout)):
-                return True, name
-        except (OSError, DNSError):
-            continue
+    if isinstance(servers, str):
+        servers = [servers]
+    for server in servers:
+        answered = False
+        for name in (host, "_agentwall." + host):
+            try:
+                txts = txt_lookup(name, server, port, timeout)
+                answered = True
+                if any(t.strip() == want for t in txts):
+                    return True, name
+            except (OSError, DNSError) as e:
+                if detail is not None:
+                    detail.append("%s: %s" % (server, str(e) or e.__class__.__name__))
+        if answered and detail is not None:
+            detail.append("%s: answered without the token" % server)
     return False, None
 
 

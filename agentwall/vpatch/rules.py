@@ -41,7 +41,7 @@ from . import versions
 DEFAULT_RULES = os.path.join(DATA_DIR, "vpatch-rules.ini")
 KEYS = ("type", "slug", "affected", "fixed", "cves", "paths", "methods", "query", "args", "routes", "note",
         "reference", "exploited")
-TYPES = ("plugin", "theme", "core")
+TYPES = ("plugin", "theme", "core", "app")      # app: a name from signatures/apps.ini
 
 
 class CuratedRule:
