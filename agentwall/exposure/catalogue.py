@@ -13,7 +13,7 @@ TRAPS_CATALOGUE = os.path.join(DATA_DIR, "traps.ini")
 SEVERITIES = ("critical", "high", "medium", "low", "info")
 RANK = {s: i for i, s in enumerate(SEVERITIES)}
 DETECTORS = ("content", "listing", "generator", "components", "server", "sec-headers", "xmlrpc", "rest-users",
-             "author", "wp-cron", "tls")
+             "author", "wp-cron", "tls", "apps")
 REDACT = ("keys", "sections", "firstline", "magic", "count", "version", "none")
 CHECK_KEYS = ("group", "severity", "title", "detector", "paths", "match", "magic", "not_html", "redact", "version",
               "component", "wordpress", "fix")

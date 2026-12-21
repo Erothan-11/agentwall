@@ -261,6 +261,7 @@ class Scan:
             self.base[sh] = r
         self._path_checks()
         self._components(html)
+        self._apps()
         self.findings.sort(key=lambda f: (RANK[f["severity"]], f["group"], f["check"], f["path"]))
         return self.result()
 
@@ -404,6 +405,50 @@ class Scan:
     def _d_wp_cron(self, ch, r):
         if r.status == 200 and r.length in (0, -1) and not r.body.strip() and not self._soft(r):
             self.finding(ch, r, "answers 200 with an empty body")
+
+    def _apps(self):
+        """Applications and appliances of signatures/apps.ini: one GET per
+        distinct probe path (the home page is reused), presence by MATCH and a
+        version only where the application states it."""
+        chs = self._checks("apps")
+        if not chs:
+            return
+        ch = chs[0]
+        from ..vpatch import apps as appcat
+        catalogue = appcat.load()
+        paths = list(dict.fromkeys(p.path for a in catalogue.values() for p in a.probes if p.path != "/"))
+        with concurrent.futures.ThreadPoolExecutor(max_workers=self.concurrency) as ex:
+            resps = dict(zip(paths, ex.map(self.get, paths)))
+        resps["/"] = self.home
+        for name in sorted(catalogue):
+            app = catalogue[name]
+            seen_at, version, vpath = None, "", None
+            for pr in app.probes:
+                r = resps.get(pr.path)
+                if r is None or r.status not in (200, 401, 403) or (pr.path != "/" and self._soft(r)):
+                    continue
+                text = appcat.answer_text(r)
+                if not pr.match.search(text):
+                    continue
+                seen_at = seen_at or r
+                if pr.version is not None and not version:
+                    m = pr.version.search(text)
+                    if m:
+                        version, vpath = m.group(1), r
+            if seen_at is None:
+                continue
+            r = vpath or seen_at
+            appliance = app.kind == "appliance"
+            fp = "%s%s%s" % (app.title, " %s" % version if version else "",
+                             " (version stated by the application)" if version and app.confidence == "high" else
+                             " (version as published; may lag)" if version else ", version not visible")
+            if appliance:
+                fp += "; vendor-patched appliance: keep it updated and its login page off the open Internet"
+            if app.note:
+                fp += "; " + app.note
+            self.finding(ch, r, fp, severity="medium" if appliance else None,
+                         component={"type": "app", "slug": name, "version": version, "source": r.path,
+                                    "confidence": app.confidence if version else "low"})
 
     def _components(self, html):
         chs = self._checks("components")

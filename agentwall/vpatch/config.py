@@ -19,9 +19,10 @@ from ..targets.deny import TARGETS
 
 KNOWN = {
     "vpatch": ("state", "cache_dir", "max_age", "epss_high", "fail_on", "ttl", "include_passive",
-               "include_unknown"),
+               "include_unknown", "kev_product_days"),
     "inventory": ("source", "command", "path", "containers", "docker", "user", "extra_args", "file",
-                  "exposure_report", "timeout"),
+                  "exposure_report", "timeout", "packages", "os_release", "apps"),
+    "feed:osv": ("enabled", "mode", "url", "zip_url", "ecosystems"),
     "feed:kev": ("enabled", "url"),
     "feed:epss": ("enabled", "mode", "url", "csv_url"),
     "feed:wordfence": ("enabled", "url", "api_key_env", "api_key_file"),
@@ -61,9 +62,11 @@ class Config(_Base):
         self._check()
 
     def _check(self):
-        src = self.get("inventory", "source", "file" if self.get("inventory", "file") else "wp-cli")
-        if src not in ("wp-cli", "file"):
-            raise ValueError("[inventory] source must be wp-cli or file")
+        src = self.inventory_source()
+        if src not in ("wp-cli", "file", "none"):
+            raise ValueError("[inventory] source must be wp-cli, file or none (packages and apps only)")
+        if self.get("feed:osv", "mode", "api") not in ("api", "zip"):
+            raise ValueError("[feed:osv] mode must be api or zip")
         for t in self.list("apply", "targets", "nginx"):
             if t not in TARGETS:
                 raise ValueError("[apply] targets: unknown %r (use %s)" % (t, ", ".join(TARGETS)))
@@ -88,7 +91,31 @@ class Config(_Base):
         return parse_duration(self.get("vpatch", "ttl", "14d"), "[vpatch] ttl")
 
     def inventory_source(self):
-        return self.get("inventory", "source", "file" if self.get("inventory", "file") else "wp-cli")
+        default = "file" if self.get("inventory", "file") else \
+            "wp-cli" if (self.get("inventory", "command") or self.get("inventory", "containers")
+                         or self.get("inventory", "path") or not self.package_specs()) else "none"
+        return self.get("inventory", "source", default)
+
+    def package_specs(self):
+        """[inventory] packages: one KIND:PATH (or PATH) per line or word; relative paths from the config."""
+        from .packages import KINDS
+        out = []
+        for item in self.get("inventory", "packages", "").split():
+            kind, sep, rest = item.partition(":")
+            if not (sep and kind in KINDS):
+                kind, rest = "", item
+            p = os.path.expanduser(rest)
+            p = p if os.path.isabs(p) else os.path.join(self.base, p)
+            out.append("%s:%s" % (kind, p) if kind else p)
+        return out
+
+    def apps(self):
+        """[inventory] apps: NAME=VERSION words you declare yourself (e.g. jenkins=2.426.3)."""
+        out = []
+        for item in self.get("inventory", "apps", "").split():
+            name, _, ver = item.partition("=")
+            out.append((name.strip().lower(), ver.strip()))
+        return out
 
     def test_commands(self):
         out = []
