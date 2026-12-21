@@ -6,7 +6,8 @@ Every module that sees something (traps, canary, later respond) writes the
 same fields, so one reader handles them all:
 
     ts        ISO 8601 UTC time with milliseconds
-    source    "traps", "canary", "exposure", "vpatch", "guard", "host" or "backup"
+    source    "traps", "canary", "exposure", "vpatch", "guard", "host", "backup"
+              or "mcp-audit"
     type      what happened: trap, maze, ack, asset, form, challenge-issued,
               challenge-passed, challenge-failed, tarpit, canary-http,
               canary-dns, canary-tcp, mcp-call; exposure-finding (a file or
@@ -73,6 +74,13 @@ BACKUP_KINDS = ("backup-changed", "backup-content", "backup-admin", "backup-sche
                 "backup-stale", "backup-target")
 SCORES.update({k: 0 for k in BACKUP_KINDS})
 SIGNALS.update({k: "backup" for k in BACKUP_KINDS})
+# mcp-audit (phase 8): findings about agent and MCP configs (mcp-config), tool
+# descriptions (mcp-tool) and description pins (mcp-pin); source "mcp-audit",
+# no client, their own score (docs/mcp-audit.md). Not to be confused with
+# mcp-call, a call to the trap MCP endpoint.
+MCP_AUDIT_KINDS = ("mcp-config", "mcp-tool", "mcp-pin")
+SCORES.update({k: 0 for k in MCP_AUDIT_KINDS})
+SIGNALS.update({k: "mcp-audit" for k in MCP_AUDIT_KINDS})
 MAX_FIELD = 1024
 
 

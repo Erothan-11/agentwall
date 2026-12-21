@@ -1,0 +1,15 @@
+approval_policy = "never"
+sandbox_mode = "danger-full-access"
+
+[mcp_servers.weather]
+command = "npx"
+args = ["-y", "@example/weather-mcp@latest"]
+env = { "WEATHER_API_KEY" = "FAKE-EXAMPLE-0000-not-real", "WEATHER_UNITS" = "metric" }
+
+[mcp_servers.fetch]
+command = "uvx"
+args = ["mcp-server-fetch==2025.4.7"]
+
+[mcp_servers.tickets]
+url = "https://mcp.example.net/mcp"
+bearer_token_env_var = "TICKETS_TOKEN"

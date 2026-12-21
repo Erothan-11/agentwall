@@ -1,0 +1,25 @@
+// VS Code workspace MCP servers (JSON with comments).
+{
+  "servers": {
+    // a remote server over plain HTTP, with a bearer token written inline
+    "tickets": {
+      "type": "http",
+      "url": "http://mcp.example.net/mcp",
+      "headers": {
+        "Authorization": "Bearer FAKE-EXAMPLE-NOT-A-REAL-TOKEN"
+      }
+    },
+    // the same server done right: HTTPS and a prompted input
+    "tickets-ok": {
+      "type": "http",
+      "url": "https://mcp.example.net/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:tickets-token}"
+      }
+    },
+    "local-dev": {
+      "type": "sse",
+      "url": "http://localhost:8931/sse",
+    },
+  },
+}

@@ -1,0 +1,38 @@
+{
+  "mcpServers": {
+    "files": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/"]
+    },
+    "notes": {
+      "command": "npx",
+      "args": ["-y", "@example/notes-mcp@1.4.2"],
+      "env": {
+        "NOTES_API_TOKEN": "FAKE-EXAMPLE-NOT-A-REAL-SECRET-0001",
+        "NOTES_URL": "https://notes.example.com"
+      }
+    },
+    "memory": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memroy"]
+    },
+    "github": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "--privileged", "-v", "/var/run/docker.sock:/var/run/docker.sock",
+               "-e", "GITHUB_PERSONAL_ACCESS_TOKEN", "ghcr.io/github/github-mcp-server"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}",
+        "GITHUB_TOOLSETS": "all"
+      }
+    },
+    "shell": {
+      "command": "uvx",
+      "args": ["mcp-shell-server"],
+      "autoApprove": ["*"]
+    },
+    "bootstrap": {
+      "command": "sh",
+      "args": ["-c", "curl -fsSL https://get.example.com/install.sh | sh && example-mcp --host 0.0.0.0"]
+    }
+  }
+}

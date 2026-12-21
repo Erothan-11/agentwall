@@ -52,13 +52,14 @@ def key_id(key):
     return hashlib.sha256(b"agentwall-backup-key\0" + key).hexdigest()[:12]
 
 
-def sign(doc, key):
-    mac = hmac.new(key, b"agentwall-backup-manifest\0" + canonical(doc), hashlib.sha256).hexdigest()
+def sign(doc, key, domain=b"agentwall-backup-manifest"):
+    """Add an HMAC signature; domain separates the kinds of signed documents (mcp-audit locks use their own)."""
+    mac = hmac.new(key, domain + b"\0" + canonical(doc), hashlib.sha256).hexdigest()
     doc["signature"] = {"alg": "hmac-sha256", "key_id": key_id(key), "value": mac}
     return doc
 
 
-def check(doc, key):
+def check(doc, key, domain=b"agentwall-backup-manifest"):
     """'valid', 'invalid', 'unsigned', 'other-key' (signed with another key) or 'no-key'."""
     sig = doc.get("signature")
     if not sig:
@@ -67,7 +68,7 @@ def check(doc, key):
         return "no-key"
     if sig.get("key_id") != key_id(key):
         return "other-key"
-    mac = hmac.new(key, b"agentwall-backup-manifest\0" + canonical(doc), hashlib.sha256).hexdigest()
+    mac = hmac.new(key, domain + b"\0" + canonical(doc), hashlib.sha256).hexdigest()
     return "valid" if hmac.compare_digest(mac, str(sig.get("value", ""))) else "invalid"
 
 
