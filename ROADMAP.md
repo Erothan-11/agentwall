@@ -67,8 +67,12 @@ Goal: close the gap between a public exploit and the patch, starting with what a
 
 ## Phase 6 - guard
 
-- Session scoring on login, signup, password reset and checkout: failure ratios per account and network, sign-in-only sessions, pacing under rate limits, card testing patterns.
-- Log-based scorer plus a WordPress/WooCommerce bridge that can require a second factor, delay or block.
+Reference: [docs/guard.md](docs/guard.md).
+
+- Session scoring on login, signup, password reset and checkout: failure ratios per account and network, sign-in-only sessions, pacing under rate limits, card testing patterns. Done: entities per address, /24 or /48, account, session, mail domain and site; stuffing, spraying, brute force, account attack, XML-RPC stuffing, card testing, coupon guessing, signup abuse and bursts, reset floods, takeover risk (new device plus new network plus a sensitive change); staff and POS exempt through authenticated requests and staff logins; single-account findings never actionable.
+- Privacy: keyed HMAC pseudonyms of normalised identifiers (mailbox `+tags` and Gmail dots folded), no card data, no query strings, state with retention and purge. Done; the tests check every output for clear identifiers and PHP against Python hashes.
+- Log-based scorer plus a WordPress/WooCommerce bridge that can require a second factor, delay or block. Done: `guard analyse/watch/explain/status/purge/hash`, decision file, `guard`/`guard-net` signals in respond (opt-in high confidence); plugin with log-only and enforce modes, local counters, signed form challenge, 2FA plugin or email code, Store API and XML-RPC hooks, WP-CLI and an unblock page. Checked on a live WordPress with WooCommerce (block checkout, Store API, coupons, login, reset, signup).
+- Still open: a live check of the classic checkout and add-payment-method pages, weeks of log-only use on real shops, bridges for other platforms (the event format is generic), and geolocation for impossible travel as an optional input.
 
 ## Phase 7 - host
 

@@ -42,6 +42,8 @@ canary.jsonl ┘  (tail -F)         └─ phase 2 policy per request           
 | `trap` | decoy, maze or tarpit hits classified as a script | the same, from two hits on |
 | `score` | the client's behaviour score over the window is at least `score_min` | no |
 | `net-score` | the same for a network of unlabelled clients (distributed scrapers) | no |
+| `guard` | an actionable `guard` finding for the address (stuffing, card testing ...), see [guard.md](guard.md#with-respond) | when the finding is high and `guard` is added to `high_confidence` |
+| `guard-net` | the same for a /24 or /48 | when the finding is high and `guard-net` is added to `high_confidence` |
 | `bait` | `bait_min_paths` distinct bait paths (`/.env`, `/.git/config` ...) in the window | no |
 | `spoofed` | the client claims a bot identity from an address outside that operator's ranges | no |
 | `policy` | at least `policy_min_denied` requests were denied or rate limited by explicit policy rules | no |
@@ -63,6 +65,8 @@ Some events are never acted on:
 | `automation` | a client scores 85 or more | ban 1h |
 | `spoofed` | a bot is spoofed | ban 1h |
 | `limit` | a client scores 60 or more | 30 minute rate limit, on backends that support it |
+| `guard-network` | a guard network finding of 80 points or more | ban the /24 or /48 for 1h |
+| `guard` | a guard finding for the address | ban 1h |
 - **Safety rails** then decide whether the proposal goes ahead. They are described below.
 - **State** is a sqlite database (`state`, mode 600) that holds every ban, decision and evidence line. Expiry runs every few seconds. Some backends cannot expire entries on their own (nginx, fail2ban, Cloudflare, webhook), so respond tells them to remove expired entries.
 
