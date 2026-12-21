@@ -1,0 +1,233 @@
+type=SYSCALL msg=audit(1797242430.000:1001): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=3050 pid=3101 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=3 comm="sudo" exe="/usr/bin/sudo" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242430.000:1001): argc=2 a0="sudo" a1="-l"
+type=CWD msg=audit(1797242430.000:1001): cwd="/home/admin"
+type=PATH msg=audit(1797242430.000:1001): item=0 name="/usr/bin/sudo" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242430.000:1001): proctitle=7375646F002D6C
+type=EOE msg=audit(1797242430.000:1001):
+type=SYSCALL msg=audit(1797242444.000:1002): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=3050 pid=3102 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=3 comm="id" exe="/usr/bin/id" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242444.000:1002): argc=1 a0="id"
+type=CWD msg=audit(1797242444.000:1002): cwd="/home/admin"
+type=PATH msg=audit(1797242444.000:1002): item=0 name="/usr/bin/id" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242444.000:1002): proctitle=6964
+type=EOE msg=audit(1797242444.000:1002):
+type=SYSCALL msg=audit(1797242471.000:1003): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=3050 pid=3103 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=3 comm="ls" exe="/usr/bin/ls" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242471.000:1003): argc=2 a0="ls" a1="-la"
+type=CWD msg=audit(1797242471.000:1003): cwd="/home/admin"
+type=PATH msg=audit(1797242471.000:1003): item=0 name="/usr/bin/ls" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242471.000:1003): proctitle=6C73002D6C61
+type=EOE msg=audit(1797242471.000:1003):
+type=SYSCALL msg=audit(1797242503.000:1004): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=3050 pid=3104 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=3 comm="systemctl" exe="/usr/bin/systemctl" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242503.000:1004): argc=3 a0="systemctl" a1="status" a2="nginx"
+type=CWD msg=audit(1797242503.000:1004): cwd="/home/admin"
+type=PATH msg=audit(1797242503.000:1004): item=0 name="/usr/bin/systemctl" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242503.000:1004): proctitle=73797374656D63746C00737461747573006E67696E78
+type=EOE msg=audit(1797242503.000:1004):
+type=SYSCALL msg=audit(1797242560.000:1005): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=3050 pid=3105 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=3 comm="df" exe="/usr/bin/df" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242560.000:1005): argc=2 a0="df" a1="-h"
+type=CWD msg=audit(1797242560.000:1005): cwd="/home/admin"
+type=PATH msg=audit(1797242560.000:1005): item=0 name="/usr/bin/df" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242560.000:1005): proctitle=6466002D68
+type=EOE msg=audit(1797242560.000:1005):
+type=SYSCALL msg=audit(1797242582.000:1006): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=3050 pid=3106 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=3 comm="uptime" exe="/usr/bin/uptime" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242582.000:1006): argc=1 a0="uptime"
+type=CWD msg=audit(1797242582.000:1006): cwd="/home/admin"
+type=PATH msg=audit(1797242582.000:1006): item=0 name="/usr/bin/uptime" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242582.000:1006): proctitle=757074696D65
+type=EOE msg=audit(1797242582.000:1006):
+type=SYSCALL msg=audit(1797242631.000:1007): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=3050 pid=3107 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=3 comm="ps" exe="/usr/bin/ps" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242631.000:1007): argc=2 a0="ps" a1="aux"
+type=CWD msg=audit(1797242631.000:1007): cwd="/home/admin"
+type=PATH msg=audit(1797242631.000:1007): item=0 name="/usr/bin/ps" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242631.000:1007): proctitle=707300617578
+type=EOE msg=audit(1797242631.000:1007):
+type=SYSCALL msg=audit(1797242695.000:1008): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=3050 pid=3108 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=3 comm="ls" exe="/usr/bin/ls" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242695.000:1008): argc=3 a0="ls" a1="-la" a2="/etc/nginx"
+type=CWD msg=audit(1797242695.000:1008): cwd="/home/admin"
+type=PATH msg=audit(1797242695.000:1008): item=0 name="/usr/bin/ls" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242695.000:1008): proctitle=6C73002D6C61002F6574632F6E67696E78
+type=EOE msg=audit(1797242695.000:1008):
+type=SYSCALL msg=audit(1797242720.000:1009): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=3050 pid=3109 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=3 comm="cat" exe="/usr/bin/cat" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242720.000:1009): argc=2 a0="cat" a1="/etc/os-release"
+type=CWD msg=audit(1797242720.000:1009): cwd="/home/admin"
+type=PATH msg=audit(1797242720.000:1009): item=0 name="/usr/bin/cat" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242720.000:1009): proctitle=636174002F6574632F6F732D72656C65617365
+type=EOE msg=audit(1797242720.000:1009):
+type=SYSCALL msg=audit(1797242774.000:1010): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=3050 pid=3110 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=3 comm="ls" exe="/usr/bin/ls" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242774.000:1010): argc=3 a0="ls" a1="-la" a2="/var/log/nginx"
+type=CWD msg=audit(1797242774.000:1010): cwd="/home/admin"
+type=PATH msg=audit(1797242774.000:1010): item=0 name="/usr/bin/ls" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242774.000:1010): proctitle=6C73002D6C61002F7661722F6C6F672F6E67696E78
+type=EOE msg=audit(1797242774.000:1010):
+type=SYSCALL msg=audit(1797242810.000:1011): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=3050 pid=3111 auid=1000 uid=1000 gid=1000 euid=1000 suid=1000 fsuid=1000 egid=1000 sgid=1000 fsgid=1000 tty=pts1 ses=3 comm="whoami" exe="/usr/bin/whoami" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242810.000:1011): argc=1 a0="whoami"
+type=CWD msg=audit(1797242810.000:1011): cwd="/home/admin"
+type=PATH msg=audit(1797242810.000:1011): item=0 name="/usr/bin/whoami" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242810.000:1011): proctitle=77686F616D69
+type=EOE msg=audit(1797242810.000:1011):
+type=SYSCALL msg=audit(1797242500.050:1012): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4101 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="id" exe="/usr/bin/id" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242500.050:1012): argc=1 a0="id"
+type=CWD msg=audit(1797242500.050:1012): cwd="/home/deploy"
+type=PATH msg=audit(1797242500.050:1012): item=0 name="/usr/bin/id" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242500.050:1012): proctitle=6964
+type=EOE msg=audit(1797242500.050:1012):
+type=SYSCALL msg=audit(1797242500.760:1013): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4102 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="whoami" exe="/usr/bin/whoami" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242500.760:1013): argc=1 a0="whoami"
+type=CWD msg=audit(1797242500.760:1013): cwd="/home/deploy"
+type=PATH msg=audit(1797242500.760:1013): item=0 name="/usr/bin/whoami" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242500.760:1013): proctitle=77686F616D69
+type=EOE msg=audit(1797242500.760:1013):
+type=SYSCALL msg=audit(1797242501.620:1014): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4103 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="uname" exe="/usr/bin/uname" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242501.620:1014): argc=2 a0="uname" a1="-a"
+type=CWD msg=audit(1797242501.620:1014): cwd="/home/deploy"
+type=PATH msg=audit(1797242501.620:1014): item=0 name="/usr/bin/uname" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242501.620:1014): proctitle=756E616D65002D61
+type=EOE msg=audit(1797242501.620:1014):
+type=SYSCALL msg=audit(1797242502.370:1015): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4104 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="hostname" exe="/usr/bin/hostname" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242502.370:1015): argc=1 a0="hostname"
+type=CWD msg=audit(1797242502.370:1015): cwd="/home/deploy"
+type=PATH msg=audit(1797242502.370:1015): item=0 name="/usr/bin/hostname" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242502.370:1015): proctitle=686F73746E616D65
+type=EOE msg=audit(1797242502.370:1015):
+type=SYSCALL msg=audit(1797242503.250:1016): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4105 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="cat" exe="/usr/bin/cat" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242503.250:1016): argc=2 a0="cat" a1="/etc/passwd"
+type=CWD msg=audit(1797242503.250:1016): cwd="/home/deploy"
+type=PATH msg=audit(1797242503.250:1016): item=0 name="/usr/bin/cat" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242503.250:1016): proctitle=636174002F6574632F706173737764
+type=EOE msg=audit(1797242503.250:1016):
+type=SYSCALL msg=audit(1797242503.960:1017): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4106 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="sudo" exe="/usr/bin/sudo" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242503.960:1017): argc=2 a0="sudo" a1="-l"
+type=CWD msg=audit(1797242503.960:1017): cwd="/home/deploy"
+type=PATH msg=audit(1797242503.960:1017): item=0 name="/usr/bin/sudo" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242503.960:1017): proctitle=7375646F002D6C
+type=EOE msg=audit(1797242503.960:1017):
+type=SYSCALL msg=audit(1797242504.820:1018): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4107 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="find" exe="/usr/bin/find" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242504.820:1018): argc=6 a0="find" a1="/" a2="-perm" a3="-4000" a4="-type" a5="f"
+type=CWD msg=audit(1797242504.820:1018): cwd="/home/deploy"
+type=PATH msg=audit(1797242504.820:1018): item=0 name="/usr/bin/find" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242504.820:1018): proctitle=66696E64002F002D7065726D002D34303030002D747970650066
+type=EOE msg=audit(1797242504.820:1018):
+type=SYSCALL msg=audit(1797242505.570:1019): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4108 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="env" exe="/usr/bin/env" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242505.570:1019): argc=1 a0="env"
+type=CWD msg=audit(1797242505.570:1019): cwd="/home/deploy"
+type=PATH msg=audit(1797242505.570:1019): item=0 name="/usr/bin/env" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242505.570:1019): proctitle=656E76
+type=EOE msg=audit(1797242505.570:1019):
+type=SYSCALL msg=audit(1797242506.450:1020): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4109 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="ip" exe="/usr/bin/ip" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242506.450:1020): argc=2 a0="ip" a1="a"
+type=CWD msg=audit(1797242506.450:1020): cwd="/home/deploy"
+type=PATH msg=audit(1797242506.450:1020): item=0 name="/usr/bin/ip" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242506.450:1020): proctitle=69700061
+type=EOE msg=audit(1797242506.450:1020):
+type=SYSCALL msg=audit(1797242507.160:1021): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4110 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="ss" exe="/usr/bin/ss" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242507.160:1021): argc=2 a0="ss" a1="-tlnp"
+type=CWD msg=audit(1797242507.160:1021): cwd="/home/deploy"
+type=PATH msg=audit(1797242507.160:1021): item=0 name="/usr/bin/ss" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242507.160:1021): proctitle=7373002D746C6E70
+type=EOE msg=audit(1797242507.160:1021):
+type=SYSCALL msg=audit(1797242508.020:1022): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4111 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="ps" exe="/usr/bin/ps" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242508.020:1022): argc=2 a0="ps" a1="aux"
+type=CWD msg=audit(1797242508.020:1022): cwd="/home/deploy"
+type=PATH msg=audit(1797242508.020:1022): item=0 name="/usr/bin/ps" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242508.020:1022): proctitle=707300617578
+type=EOE msg=audit(1797242508.020:1022):
+type=SYSCALL msg=audit(1797242508.770:1023): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4112 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="crontab" exe="/usr/bin/crontab" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242508.770:1023): argc=2 a0="crontab" a1="-l"
+type=CWD msg=audit(1797242508.770:1023): cwd="/home/deploy"
+type=PATH msg=audit(1797242508.770:1023): item=0 name="/usr/bin/crontab" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242508.770:1023): proctitle=63726F6E746162002D6C
+type=EOE msg=audit(1797242508.770:1023):
+type=SYSCALL msg=audit(1797242509.650:1024): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4113 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="curl" exe="/usr/bin/curl" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242509.650:1024): argc=3 a0="curl" a1="-s" a2="http://169.254.169.254/latest/meta-data/"
+type=CWD msg=audit(1797242509.650:1024): cwd="/home/deploy"
+type=PATH msg=audit(1797242509.650:1024): item=0 name="/usr/bin/curl" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242509.650:1024): proctitle=6375726C002D7300687474703A2F2F3136392E3235342E3136392E3235342F6C61746573742F6D6574612D646174612F
+type=EOE msg=audit(1797242509.650:1024):
+type=SYSCALL msg=audit(1797242510.360:1025): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4114 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="ls" exe="/usr/bin/ls" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242510.360:1025): argc=3 a0="ls" a1="-la" a2="/home"
+type=CWD msg=audit(1797242510.360:1025): cwd="/home/deploy"
+type=PATH msg=audit(1797242510.360:1025): item=0 name="/usr/bin/ls" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242510.360:1025): proctitle=6C73002D6C61002F686F6D65
+type=EOE msg=audit(1797242510.360:1025):
+type=SYSCALL msg=audit(1797242511.220:1026): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4115 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="ls" exe="/usr/bin/ls" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242511.220:1026): argc=3 a0="ls" a1="-la" a2="/var/www"
+type=CWD msg=audit(1797242511.220:1026): cwd="/home/deploy"
+type=PATH msg=audit(1797242511.220:1026): item=0 name="/usr/bin/ls" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242511.220:1026): proctitle=6C73002D6C61002F7661722F777777
+type=EOE msg=audit(1797242511.220:1026):
+type=SYSCALL msg=audit(1797242511.970:1027): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4116 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="ls" exe="/usr/bin/ls" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242511.970:1027): argc=3 a0="ls" a1="-la" a2="/opt"
+type=CWD msg=audit(1797242511.970:1027): cwd="/home/deploy"
+type=PATH msg=audit(1797242511.970:1027): item=0 name="/usr/bin/ls" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242511.970:1027): proctitle=6C73002D6C61002F6F7074
+type=EOE msg=audit(1797242511.970:1027):
+type=SYSCALL msg=audit(1797242512.850:1028): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4117 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="ls" exe="/usr/bin/ls" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242512.850:1028): argc=3 a0="ls" a1="-la" a2="/etc"
+type=CWD msg=audit(1797242512.850:1028): cwd="/home/deploy"
+type=PATH msg=audit(1797242512.850:1028): item=0 name="/usr/bin/ls" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242512.850:1028): proctitle=6C73002D6C61002F657463
+type=EOE msg=audit(1797242512.850:1028):
+type=SYSCALL msg=audit(1797242513.560:1029): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4118 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="ls" exe="/usr/bin/ls" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242513.560:1029): argc=3 a0="ls" a1="-la" a2="/srv"
+type=CWD msg=audit(1797242513.560:1029): cwd="/home/deploy"
+type=PATH msg=audit(1797242513.560:1029): item=0 name="/usr/bin/ls" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242513.560:1029): proctitle=6C73002D6C61002F737276
+type=EOE msg=audit(1797242513.560:1029):
+type=SYSCALL msg=audit(1797242514.420:1030): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4119 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="ls" exe="/usr/bin/ls" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242514.420:1030): argc=3 a0="ls" a1="-la" a2="/root"
+type=CWD msg=audit(1797242514.420:1030): cwd="/home/deploy"
+type=PATH msg=audit(1797242514.420:1030): item=0 name="/usr/bin/ls" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242514.420:1030): proctitle=6C73002D6C61002F726F6F74
+type=EOE msg=audit(1797242514.420:1030):
+type=SYSCALL msg=audit(1797242515.170:1031): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4120 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="ls" exe="/usr/bin/ls" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242515.170:1031): argc=3 a0="ls" a1="-la" a2="/tmp"
+type=CWD msg=audit(1797242515.170:1031): cwd="/home/deploy"
+type=PATH msg=audit(1797242515.170:1031): item=0 name="/usr/bin/ls" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242515.170:1031): proctitle=6C73002D6C61002F746D70
+type=EOE msg=audit(1797242515.170:1031):
+type=SYSCALL msg=audit(1797242516.050:1032): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4121 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="ls" exe="/usr/bin/ls" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242516.050:1032): argc=3 a0="ls" a1="-la" a2="/var/backups"
+type=CWD msg=audit(1797242516.050:1032): cwd="/home/deploy"
+type=PATH msg=audit(1797242516.050:1032): item=0 name="/usr/bin/ls" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242516.050:1032): proctitle=6C73002D6C61002F7661722F6261636B757073
+type=EOE msg=audit(1797242516.050:1032):
+type=SYSCALL msg=audit(1797242516.760:1033): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4122 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="find" exe="/usr/bin/find" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242516.760:1033): argc=4 a0="find" a1="/" a2="-name" a3=".env"
+type=CWD msg=audit(1797242516.760:1033): cwd="/home/deploy"
+type=PATH msg=audit(1797242516.760:1033): item=0 name="/usr/bin/find" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242516.760:1033): proctitle=66696E64002F002D6E616D65002E656E76
+type=EOE msg=audit(1797242516.760:1033):
+type=SYSCALL msg=audit(1797242517.620:1034): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4123 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="mysql" exe="/usr/bin/mysql" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242517.620:1034): argc=5 a0="mysql" a1="-uroot" a2="-pS3cretPassw0rd-EXAMPLE" a3="-e" a4=73656C65637420757365722C2061757468656E7469636174696F6E5F737472696E672066726F6D206D7973716C2E75736572
+type=CWD msg=audit(1797242517.620:1034): cwd="/home/deploy"
+type=PATH msg=audit(1797242517.620:1034): item=0 name="/usr/bin/mysql" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242517.620:1034): proctitle=6D7973716C002D75726F6F74002D7053336372657450617373773072642D4558414D504C45002D650073656C65637420757365722C2061757468656E7469636174696F6E5F737472696E672066726F6D206D7973716C2E75736572
+type=EOE msg=audit(1797242517.620:1034):
+type=SYSCALL msg=audit(1797242518.370:1035): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4124 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="curl" exe="/usr/bin/curl" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242518.370:1035): argc=5 a0="curl" a1="-s" a2="-H" a3=417574686F72697A6174696F6E3A20426561726572204558414D504C4562656172657230313233343536373839616263646566 a4="http://169.254.169.254/metadata/identity"
+type=CWD msg=audit(1797242518.370:1035): cwd="/home/deploy"
+type=PATH msg=audit(1797242518.370:1035): item=0 name="/usr/bin/curl" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242518.370:1035): proctitle=6375726C002D73002D4800417574686F72697A6174696F6E3A20426561726572204558414D504C456265617265723031323334353637383961626364656600687474703A2F2F3136392E3235342E3136392E3235342F6D657461646174612F6964656E74697479
+type=EOE msg=audit(1797242518.370:1035):
+type=SYSCALL msg=audit(1797242519.200:1036): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=4000 pid=4125 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="cat" exe="/usr/bin/cat" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797242519.200:1036): argc=2 a0="cat" a1="/home/deploy/.aws/credentials"
+type=CWD msg=audit(1797242519.200:1036): cwd="/home/deploy"
+type=PATH msg=audit(1797242519.200:1036): item=0 name="/usr/bin/cat" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242519.200:1036): proctitle=636174002F686F6D652F6465706C6F792F2E6177732F63726564656E7469616C73
+type=EOE msg=audit(1797242519.200:1036):
+type=SYSCALL msg=audit(1797242519.202:1037): arch=c000003e syscall=257 success=yes exit=3 a0=ffffff9c a1=7ffd2a a2=0 a3=0 items=1 ppid=4000 pid=4125 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=12 comm="cat" exe="/usr/bin/cat" subj=unconfined key="agentwall_honey"
+type=CWD msg=audit(1797242519.202:1037): cwd="/home/deploy"
+type=PATH msg=audit(1797242519.202:1037): item=0 name="/home/deploy/.aws/credentials" inode=4242 dev=08:01 mode=0100600 ouid=1001 ogid=1001 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797242519.202:1037): proctitle=636174002F686F6D652F6465706C6F792F2E6177732F63726564656E7469616C73
+type=EOE msg=audit(1797242519.202:1037):
+type=SYSCALL msg=audit(1797243000.000:1038): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=5000 pid=5101 auid=4294967295 uid=33 gid=33 euid=33 suid=33 fsuid=33 egid=33 sgid=33 fsgid=33 tty=(none) ses=4294967295 comm="claude" exe="/usr/local/bin/claude" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797243000.000:1038): argc=4 a0="claude" a1="-p" a2=73756D6D617269736520746865206572726F72206C6F67 a3="--dangerously-skip-permissions"
+type=CWD msg=audit(1797243000.000:1038): cwd="/var/www/site"
+type=PATH msg=audit(1797243000.000:1038): item=0 name="/usr/local/bin/claude" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797243000.000:1038): proctitle=636C61756465002D700073756D6D617269736520746865206572726F72206C6F67002D2D64616E6765726F75736C792D736B69702D7065726D697373696F6E73
+type=EOE msg=audit(1797243000.000:1038):
+type=SYSCALL msg=audit(1797243100.000:1039): arch=c000003e syscall=59 success=yes exit=0 a0=55d0c0 a1=55d0d0 a2=55d0e0 a3=0 items=2 ppid=5200 pid=5201 auid=1001 uid=1001 gid=1001 euid=1001 suid=1001 fsuid=1001 egid=1001 sgid=1001 fsgid=1001 tty=pts0 ses=14 comm="codex" exe="/usr/local/bin/codex" subj=unconfined key="agentwall_exec"
+type=EXECVE msg=audit(1797243100.000:1039): argc=3 a0="codex" a1="exec" a2=66697820746865206661696C696E672074657374
+type=CWD msg=audit(1797243100.000:1039): cwd="/home/deploy/app"
+type=PATH msg=audit(1797243100.000:1039): item=0 name="/usr/local/bin/codex" inode=1311 dev=08:01 mode=0100755 ouid=0 ogid=0 rdev=00:00 nametype=NORMAL cap_fp=0 cap_fi=0 cap_fe=0 cap_fver=0
+type=PROCTITLE msg=audit(1797243100.000:1039): proctitle=636F64657800657865630066697820746865206661696C696E672074657374
+type=EOE msg=audit(1797243100.000:1039):
