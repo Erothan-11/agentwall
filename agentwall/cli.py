@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Fran Rudes (@Erothan-11)
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Command line interface: agentwall detect | update-ranges | signatures | policy | traps | canary | respond |
-exposure | vpatch | guard | host | backup | mcp-audit."""
+exposure | vpatch | guard | host | backup | mcp-audit | keywatch."""
 
 import argparse
 import os
@@ -15,6 +15,7 @@ from .exposure import cli as exposurecli
 from .guard import cli as guardcli
 from .host import cli as hostcli
 from .mcpaudit import cli as mcpauditcli
+from .keywatch import cli as keywatchcli
 from .respond import cli as respondcli
 from .traps import cli as trapcli
 from .vpatch import cli as vpatchcli
@@ -88,6 +89,7 @@ def build_parser():
     p.host_parser = hostcli.add_parser(sub)
     p.backup_parser = backupcli.add_parser(sub)
     p.mcp_audit_parser = mcpauditcli.add_parser(sub)
+    p.keywatch_parser = keywatchcli.add_parser(sub)
     return p
 
 
@@ -210,6 +212,8 @@ def main(argv=None):
             return backupcli.run(args, parser.backup_parser)
         if args.command == "mcp-audit":
             return mcpauditcli.run(args, parser.mcp_audit_parser)
+        if args.command == "keywatch":
+            return keywatchcli.run(args, parser.keywatch_parser)
         return cmd_signatures(args)
     except (OSError, ValueError) as e:
         _err(e)

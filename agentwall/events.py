@@ -6,8 +6,8 @@ Every module that sees something (traps, canary, later respond) writes the
 same fields, so one reader handles them all:
 
     ts        ISO 8601 UTC time with milliseconds
-    source    "traps", "canary", "exposure", "vpatch", "guard", "host", "backup"
-              or "mcp-audit"
+    source    "traps", "canary", "exposure", "vpatch", "guard", "host", "backup",
+              "mcp-audit" or "keywatch"
     type      what happened: trap, maze, ack, asset, form, challenge-issued,
               challenge-passed, challenge-failed, tarpit, canary-http,
               canary-dns, canary-tcp, mcp-call; exposure-finding (a file or
@@ -81,6 +81,12 @@ SIGNALS.update({k: "backup" for k in BACKUP_KINDS})
 MCP_AUDIT_KINDS = ("mcp-config", "mcp-tool", "mcp-pin")
 SCORES.update({k: 0 for k in MCP_AUDIT_KINDS})
 SIGNALS.update({k: "mcp-audit" for k in MCP_AUDIT_KINDS})
+# keywatch (phase 8): leaked AI provider keys and usage alarms, source
+# "keywatch", score 0. keywatch-key-in-log carries the client that sent or
+# logged the key when the log says (docs/keywatch.md).
+KEYWATCH_KINDS = ("leak", "key-in-log", "spend", "spike", "tokens", "retired-key", "new-key", "new-model", "odd-hours")
+SCORES.update({"keywatch-" + k: 0 for k in KEYWATCH_KINDS})
+SIGNALS.update({"keywatch-" + k: "keywatch" for k in KEYWATCH_KINDS})
 MAX_FIELD = 1024
 
 

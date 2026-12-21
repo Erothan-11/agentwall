@@ -1,0 +1,498 @@
+[
+ {
+  "data": [
+   {
+    "starting_at": "2026-12-21T00:00:00Z",
+    "ending_at": "2026-12-21T01:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T01:00:00Z",
+    "ending_at": "2026-12-21T02:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T02:00:00Z",
+    "ending_at": "2026-12-21T03:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T03:00:00Z",
+    "ending_at": "2026-12-21T04:00:00Z",
+    "results": [
+     {
+      "api_key_id": "apikey_example02",
+      "workspace_id": "wrkspc_example",
+      "model": "claude-example",
+      "uncached_input_tokens": 300000,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 90000
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T04:00:00Z",
+    "ending_at": "2026-12-21T05:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T05:00:00Z",
+    "ending_at": "2026-12-21T06:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T06:00:00Z",
+    "ending_at": "2026-12-21T07:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T07:00:00Z",
+    "ending_at": "2026-12-21T08:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T08:00:00Z",
+    "ending_at": "2026-12-21T09:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T09:00:00Z",
+    "ending_at": "2026-12-21T10:00:00Z",
+    "results": [
+     {
+      "api_key_id": "apikey_example02",
+      "workspace_id": "wrkspc_example",
+      "model": "claude-example",
+      "uncached_input_tokens": 40000,
+      "cache_read_input_tokens": 5000,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 9000
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T10:00:00Z",
+    "ending_at": "2026-12-21T11:00:00Z",
+    "results": [
+     {
+      "api_key_id": "apikey_example02",
+      "workspace_id": "wrkspc_example",
+      "model": "claude-example",
+      "uncached_input_tokens": 40000,
+      "cache_read_input_tokens": 5000,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 9000
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T11:00:00Z",
+    "ending_at": "2026-12-21T12:00:00Z",
+    "results": [
+     {
+      "api_key_id": "apikey_example02",
+      "workspace_id": "wrkspc_example",
+      "model": "claude-example",
+      "uncached_input_tokens": 40000,
+      "cache_read_input_tokens": 5000,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 9000
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T12:00:00Z",
+    "ending_at": "2026-12-21T13:00:00Z",
+    "results": [
+     {
+      "api_key_id": "apikey_example02",
+      "workspace_id": "wrkspc_example",
+      "model": "claude-example",
+      "uncached_input_tokens": 40000,
+      "cache_read_input_tokens": 5000,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 9000
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T13:00:00Z",
+    "ending_at": "2026-12-21T14:00:00Z",
+    "results": [
+     {
+      "api_key_id": "apikey_example02",
+      "workspace_id": "wrkspc_example",
+      "model": "claude-example",
+      "uncached_input_tokens": 40000,
+      "cache_read_input_tokens": 5000,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 9000
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T14:00:00Z",
+    "ending_at": "2026-12-21T15:00:00Z",
+    "results": [
+     {
+      "api_key_id": "apikey_example02",
+      "workspace_id": "wrkspc_example",
+      "model": "claude-example",
+      "uncached_input_tokens": 40000,
+      "cache_read_input_tokens": 5000,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 9000
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T15:00:00Z",
+    "ending_at": "2026-12-21T16:00:00Z",
+    "results": [
+     {
+      "api_key_id": "apikey_example02",
+      "workspace_id": "wrkspc_example",
+      "model": "claude-example",
+      "uncached_input_tokens": 40000,
+      "cache_read_input_tokens": 5000,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 9000
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T16:00:00Z",
+    "ending_at": "2026-12-21T17:00:00Z",
+    "results": [
+     {
+      "api_key_id": "apikey_example02",
+      "workspace_id": "wrkspc_example",
+      "model": "claude-example",
+      "uncached_input_tokens": 40000,
+      "cache_read_input_tokens": 5000,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 9000
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T17:00:00Z",
+    "ending_at": "2026-12-21T18:00:00Z",
+    "results": [
+     {
+      "api_key_id": "apikey_example02",
+      "workspace_id": "wrkspc_example",
+      "model": "claude-example",
+      "uncached_input_tokens": 40000,
+      "cache_read_input_tokens": 5000,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 9000
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T18:00:00Z",
+    "ending_at": "2026-12-21T19:00:00Z",
+    "results": [
+     {
+      "api_key_id": "apikey_example02",
+      "workspace_id": "wrkspc_example",
+      "model": "claude-example",
+      "uncached_input_tokens": 40000,
+      "cache_read_input_tokens": 5000,
+      "cache_creation": {
+       "ephemeral_5m_input_tokens": 0,
+       "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 9000
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T19:00:00Z",
+    "ending_at": "2026-12-21T20:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T20:00:00Z",
+    "ending_at": "2026-12-21T21:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T21:00:00Z",
+    "ending_at": "2026-12-21T22:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T22:00:00Z",
+    "ending_at": "2026-12-21T23:00:00Z",
+    "results": []
+   },
+   {
+    "starting_at": "2026-12-21T23:00:00Z",
+    "ending_at": "2026-12-22T00:00:00Z",
+    "results": []
+   }
+  ],
+  "has_more": false,
+  "next_page": null
+ },
+ {
+  "data": [
+   {
+    "starting_at": "2026-12-05T00:00:00Z",
+    "ending_at": "2026-12-06T00:00:00Z",
+    "results": [
+     {
+      "amount": "150.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-06T00:00:00Z",
+    "ending_at": "2026-12-07T00:00:00Z",
+    "results": [
+     {
+      "amount": "160.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-07T00:00:00Z",
+    "ending_at": "2026-12-08T00:00:00Z",
+    "results": [
+     {
+      "amount": "170.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-08T00:00:00Z",
+    "ending_at": "2026-12-09T00:00:00Z",
+    "results": [
+     {
+      "amount": "150.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-09T00:00:00Z",
+    "ending_at": "2026-12-10T00:00:00Z",
+    "results": [
+     {
+      "amount": "160.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-10T00:00:00Z",
+    "ending_at": "2026-12-11T00:00:00Z",
+    "results": [
+     {
+      "amount": "170.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-11T00:00:00Z",
+    "ending_at": "2026-12-12T00:00:00Z",
+    "results": [
+     {
+      "amount": "150.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-12T00:00:00Z",
+    "ending_at": "2026-12-13T00:00:00Z",
+    "results": [
+     {
+      "amount": "160.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-13T00:00:00Z",
+    "ending_at": "2026-12-14T00:00:00Z",
+    "results": [
+     {
+      "amount": "170.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-14T00:00:00Z",
+    "ending_at": "2026-12-15T00:00:00Z",
+    "results": [
+     {
+      "amount": "150.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-15T00:00:00Z",
+    "ending_at": "2026-12-16T00:00:00Z",
+    "results": [
+     {
+      "amount": "160.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-16T00:00:00Z",
+    "ending_at": "2026-12-17T00:00:00Z",
+    "results": [
+     {
+      "amount": "170.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-17T00:00:00Z",
+    "ending_at": "2026-12-18T00:00:00Z",
+    "results": [
+     {
+      "amount": "150.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-18T00:00:00Z",
+    "ending_at": "2026-12-19T00:00:00Z",
+    "results": [
+     {
+      "amount": "160.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-19T00:00:00Z",
+    "ending_at": "2026-12-20T00:00:00Z",
+    "results": [
+     {
+      "amount": "170.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-20T00:00:00Z",
+    "ending_at": "2026-12-21T00:00:00Z",
+    "results": [
+     {
+      "amount": "150.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   },
+   {
+    "starting_at": "2026-12-21T00:00:00Z",
+    "ending_at": "2026-12-22T00:00:00Z",
+    "results": [
+     {
+      "amount": "160.00",
+      "currency": "USD",
+      "workspace_id": "wrkspc_example",
+      "description": "Example model usage",
+      "model": null
+     }
+    ]
+   }
+  ],
+  "has_more": false,
+  "next_page": null
+ }
+]
