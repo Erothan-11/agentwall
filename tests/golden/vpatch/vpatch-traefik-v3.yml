@@ -26,7 +26,7 @@ http:
         - 'aw-vpatch-deny'
       tls: {}
     # kaswara-upload-font-icon | covers www.example.com: kaswara@3.0.1 | CVE-2021-24284 unauthenticated arbitrary file upload through the uploadFontIcon AJAX action; no fixed version | expires 2027-01-09T00:00:00Z
-    # body parameters (action) are not visible here: only the query string form is denied; use the ModSecurity/Coraza rule for the body
+    # body parameters (action) are not visible here: only the query string form is denied; use the ModSecurity/Coraza rule or the WordPress bridge for the body
     aw-vpatch-kaswara-upload-font-icon-3:
       rule: 'PathRegexp(`(?i)^/wp-admin/admin-ajax\.php$`) && Method(`POST`) && QueryRegexp(`action`, `(?i)^uploadFontIcon$`)'
       priority: 200997

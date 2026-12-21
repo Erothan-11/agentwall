@@ -20,10 +20,14 @@ is a set of conditions that must all hold:
              denied both as /wp-json/<route> and as ?rest_route=<route> on any
              path, since WordPress serves both.
 
-nginx, Apache and Cloudflare match the raw query string; a parameter name
-written with percent escapes can get past them, while Traefik and
-ModSecurity/Coraza decode arguments first. Every output is deterministic:
-the same rules always give the same bytes.
+nginx and Apache match the raw query string, so their regexes accept every
+character of a name or value also percent-encoded, and accept '.', ' ' and
+'[' for '_' in names (PHP reads 'swp.debug' as 'swp_debug'). ModSecurity/
+Coraza decode arguments and select names by a regex with the same
+equivalence. How Cloudflare decodes argument names was not verified: treat
+its query conditions as best effort. The 'wordpress' target feeds a mu-plugin that
+checks the decoded request inside WordPress, bodies included. Every output
+is deterministic: the same rules always give the same bytes.
 """
 
 import json
@@ -95,10 +99,25 @@ def path_regex(pattern):
 
 
 def _enc(c):
-    """A literal character of a query value, also accepted percent-encoded."""
-    if c.isalnum() or c in "-_.":
-        return escape(c)
+    """A literal character of a raw query string, also accepted percent-encoded.
+
+    PHP decodes every %XX once before the application sees it, so
+    'action=upload%46ontIcon' is 'uploadFontIcon' to WordPress: letters and
+    digits need their encoded form too. Matching is case-insensitive in every
+    target that uses this (nginx ~*, Apache [NC]), so %4f and %4F both match."""
+    if c == " ":
+        return "(?:\\+|%20)"
     return "(?:%s|%%%02X)" % (escape(c), ord(c))
+
+
+# PHP turns ' ', '.' and '[' in a top-level parameter name into '_' before it
+# reaches $_GET, $_POST or $_REQUEST: 'swp.debug' is read as 'swp_debug'.
+_PHP_UNDERSCORE = "(?:_|%5F|\\.|%2E|\\+|%20|\\[|%5B)"
+
+
+def name_regex(name):
+    """A parameter name as PHP will read it, in a raw query string."""
+    return "".join(_PHP_UNDERSCORE if c == "_" else _enc(c) for c in name)
 
 
 def value_regex(value):
@@ -109,7 +128,7 @@ def value_regex(value):
 
 def raw_query_regex(name, value):
     """Regex fragment for name=value inside a raw query string (no anchors around the whole)."""
-    n = escape(name)
+    n = name_regex(name)
     if value is None:
         return "(?:^|&)%s(?:=|&|$)" % n
     return "(?:^|&)%s=%s(?:&|$)" % (n, value_regex(value))
@@ -158,7 +177,7 @@ def _body_note(rule):
     if not rule.args:
         return ""
     return ("body parameters (%s) are not visible here: only the query string form is denied; "
-            "use the ModSecurity/Coraza rule for the body" % ", ".join(k for k, _ in rule.args))
+            "use the ModSecurity/Coraza rule or the WordPress bridge for the body" % ", ".join(k for k, _ in rule.args))
 
 
 def _key_lines(rule):
@@ -348,7 +367,12 @@ def modsecurity(rules, tool="vpatch", base_id=MODSEC_BASE_ID):
 
 
 def _ms_arg(collection, k, v):
-    var = "%s:%s" % (collection, k)
+    if "_" in k:
+        # ModSecurity and Coraza keep '.', ' ' and '[' in argument names, PHP
+        # reads them as '_': select the argument by a regex over its name.
+        var = "%s:/^%s$/" % (collection, "".join("[_.\\x20\\[]" if c == "_" else escape(c) for c in k))
+    else:
+        var = "%s:%s" % (collection, k)
     if v is None:
         return ("&" + var, "@gt 0", "t:none")
     if "*" in v:
@@ -400,7 +424,29 @@ def cloudflare(rules, tool="vpatch"):
     return json.dumps(doc, indent=2, sort_keys=False) + "\n"
 
 
-TARGETS = ("nginx", "apache", "traefik", "modsecurity", "cloudflare")
+# ----------------------------------------------------------------- WordPress
+
+def wordpress(rules, tool="vpatch"):
+    """Rules for the WordPress bridge (contrib/vpatch-wp/agentwall-vpatch.php).
+
+    The mu-plugin runs inside WordPress, after PHP has decoded the query
+    string and the body (form or JSON), so it sees what a proxy cannot:
+    parameters in POST bodies, percent-encoded names, REST routes however
+    they are written. It never sees requests that do not load WordPress
+    (a plugin's own PHP file requested directly): keep the proxy rules too."""
+    out = []
+    for r in rules:
+        out.append({"id": r.id, "note": r.note, "covers": r.covers, "expires": r.expires,
+                    "paths": [path_regex(p) for p in r.paths], "methods": r.methods,
+                    "query": [[k, v] for k, v in r.query], "args": [[k, v] for k, v in r.args],
+                    "routes": r.routes})
+    doc = {"version": 1, "tool": tool,
+           "note": "Read by the agentwall vpatch bridge mu-plugin (contrib/vpatch-wp). Written by agentwall %s; "
+                   "changes here are overwritten." % tool, "rules": out}
+    return json.dumps(doc, indent=2, sort_keys=True) + "\n"
+
+
+TARGETS = ("nginx", "apache", "traefik", "modsecurity", "cloudflare", "wordpress")
 
 
 def build(rules, targets, tool="vpatch", traefik_entrypoints=("websecure",), traefik_tls=True):
@@ -420,6 +466,8 @@ def build(rules, targets, tool="vpatch", traefik_entrypoints=("websecure",), tra
             files["%s-modsecurity.conf" % tool] = modsecurity(rules, tool)
         elif t == "cloudflare":
             files["%s-cloudflare.json" % tool] = cloudflare(rules, tool)
+        elif t == "wordpress":
+            files["%s-wordpress.json" % tool] = wordpress(rules, tool)
         else:
             raise ValueError("unknown target %r (use %s)" % (t, ", ".join(TARGETS)))
     return files
