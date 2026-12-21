@@ -1,0 +1,10 @@
+Dec 14 10:10:01 web-01 dnsmasq[812]: query[A] deb.debian.org from 127.0.0.1
+Dec 14 10:10:02 web-01 dnsmasq[812]: query[A] api.anthropic.com from 127.0.0.1
+Dec 14 10:10:02 web-01 dnsmasq[812]: forwarded api.anthropic.com to 192.0.2.53
+Dec 14 10:10:02 web-01 dnsmasq[812]: reply api.anthropic.com is 203.0.113.50
+Dec 14 10:10:03 web-01 dnsmasq[812]: query[AAAA] api.anthropic.com from 127.0.0.1
+Dec 14 10:11:40 web-01 dnsmasq[812]: query[A] api.openai.com from 192.0.2.15
+Dec 14 10:11:40 web-01 dnsmasq[812]: reply api.openai.com is 203.0.113.60
+14-Dec-2026 10:12:05.120 client @0x7f2a 198.51.100.7#40112 (api.mistral.ai): query: api.mistral.ai IN A +E(0)K (192.0.2.1)
+Dec 14 10:13:00 web-01 unbound: [1201:0] info: 192.0.2.16 openrouter.ai. A IN
+Dec 14 10:14:00 web-01 dnsmasq[812]: query[A] www.example.com from 192.0.2.15

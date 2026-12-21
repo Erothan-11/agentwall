@@ -1,0 +1,51 @@
+# Copyright (c) 2026 Fran Rudes (@Erothan-11)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# agentwall host honey watch as a systemd service: inotify on the planted
+# honeytokens, events and alerts within seconds of a read. Install:
+#   sudo agentwall host honey plant /root /home/deploy --apply   # manifest in /root/.local/share/agentwall
+#   sudo install -d /var/log/agentwall
+#   sudo cp examples/host.ini /etc/agentwall/host.ini   # set manifest, events_out and [alerts]
+#   sudo cp examples/systemd/agentwall-host-honey.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now agentwall-host-honey
+#   journalctl -u agentwall-host-honey -f
+#
+# It runs as root because the decoys are mode 600 and owned by their users,
+# and because naming the reader means looking into /proc/*/fd of other
+# users. The capability set keeps only that: reading files and /proc. It
+# watches and reports; it never touches the decoys or the readers.
+
+[Unit]
+Description=agentwall host: watch honeytoken files (report only)
+Documentation=https://github.com/Erothan-11/agentwall/blob/main/docs/host.md
+
+[Service]
+Type=simple
+Environment=AGENTWALL_HOST_CONFIG=/etc/agentwall/host.ini
+# AGENTWALL_SMTP_PASSWORD=... for mail alerts, readable by root only (chmod 600)
+EnvironmentFile=-/etc/agentwall/host.env
+ExecStart=/usr/bin/python3 -m agentwall host honey watch --mode auto --quiet 300
+Restart=on-failure
+RestartSec=5s
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH CAP_SYS_PTRACE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/log/agentwall
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+UMask=0077
+MemoryMax=128M
+
+[Install]
+WantedBy=multi-user.target

@@ -6,7 +6,7 @@ Every module that sees something (traps, canary, later respond) writes the
 same fields, so one reader handles them all:
 
     ts        ISO 8601 UTC time with milliseconds
-    source    "traps", "canary", "exposure", "vpatch", "guard" or "backup"
+    source    "traps", "canary", "exposure", "vpatch", "guard", "host" or "backup"
     type      what happened: trap, maze, ack, asset, form, challenge-issued,
               challenge-passed, challenge-failed, tarpit, canary-http,
               canary-dns, canary-tcp, mcp-call; exposure-finding (a file or
@@ -60,6 +60,13 @@ GUARD_KINDS = ("stuffing", "spraying", "login-failures", "brute-force", "account
                "card-testing", "coupon-guessing", "signup-abuse", "signup-burst", "reset-flood", "takeover-risk")
 SCORES.update({"guard-" + k: 0 for k in GUARD_KINDS})
 SIGNALS.update({"guard-" + k: "guard" for k in GUARD_KINDS})
+# host (phase 7): findings about the server itself, written with source "host",
+# no client and their own score: a honeytoken file read or changed, a recon
+# burst on a shell, AI API egress, an AI agent started with approvals off or
+# by an unexpected parent, a changed agent or MCP config (docs/host.md).
+HOST_KINDS = ("honeytoken", "enum", "agent-egress", "agent-exec", "agent-config")
+SCORES.update({"host-" + k: 0 for k in HOST_KINDS})
+SIGNALS.update({"host-" + k: "host" for k in HOST_KINDS})
 # backup (phase 7): findings about a backup set or its destination, never
 # about a client, so no client and score 0 (docs/backup.md).
 BACKUP_KINDS = ("backup-changed", "backup-content", "backup-admin", "backup-schedule", "backup-manifest",
