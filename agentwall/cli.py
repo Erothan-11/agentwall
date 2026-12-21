@@ -1,6 +1,6 @@
 # Copyright (c) 2026 Fran Rudes (@Erothan-11)
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Command line interface: agentwall detect | update-ranges | signatures | policy | traps | canary."""
+"""Command line interface: agentwall detect | update-ranges | signatures | policy | traps | canary | respond."""
 
 import argparse
 import os
@@ -9,6 +9,7 @@ import sys
 from . import __version__
 from . import behaviour, logparse, policycli, report, signatures, verify
 from .canary import cli as canarycli
+from .respond import cli as respondcli
 from .traps import cli as trapcli
 from .report import C
 
@@ -73,6 +74,7 @@ def build_parser():
     p.policy_parser = policycli.add_parser(sub)
     p.traps_parser = trapcli.add_parser(sub)
     p.canary_parser = canarycli.add_parser(sub)
+    p.respond_parser = respondcli.add_parser(sub)
     return p
 
 
@@ -181,6 +183,8 @@ def main(argv=None):
             return trapcli.run(args, parser.traps_parser)
         if args.command == "canary":
             return canarycli.run(args, parser.canary_parser)
+        if args.command == "respond":
+            return respondcli.run(args, parser.respond_parser)
         return cmd_signatures(args)
     except (OSError, ValueError) as e:
         _err(e)

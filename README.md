@@ -44,7 +44,7 @@ Details: [docs/threat-model.md](docs/threat-model.md).
 | 1 | `detect` | Access log analysis: known AI bots, verification by published IP ranges and reverse DNS, spoof detection, behavioural score for unlabelled automation. Report only. | in progress |
 | 2 | `policy` | One policy file (allow search, deny training, protect checkout and login, rate limits) compiled to `robots.txt`, `ai.txt`, `llms.txt` and enforcement configs. Implemented so far: INI policy format with ordered rules and three presets, lint (`policy check`), simulation on real logs with false-positive estimate (`policy simulate`), `policy diff` and `build --diff`, compilers for robots.txt/ai.txt/llms.txt, nginx, Apache, Traefik v2/v3, nftables, Cloudflare and a WordPress JSON export | in progress |
 | 3 | `traps` + `canary` | Bait paths, hidden links, capped-cost link maze served only to unverified clients; agent shibboleths (hidden instructions plus timing to tell humans, scripts and LLM agents apart); self-hosted honeytokens with HTTP/DNS callbacks. Implemented so far: trap server with 30 decoys in 7 families, each embedding its own canary values; shibboleth notices in four phrasings with acknowledgement URLs; classifier and `traps report`; capped maze and tarpit; proof-of-work challenge with HMAC cookie; routing for nginx, Apache and Traefik from `policy build --traps`; `canary new/list/show/revoke/export/serve` for nine token types, with HTTP, fake AI API, Kubernetes, MCP, DNS and Postgres/MySQL/Redis/SSH listeners and ntfy/webhook alerts; `--events` for `detect` and `policy simulate` | in progress |
-| 4 | `respond` | Daemon that tails logs, combines scores, policy and trap hits, and bans through nftables sets, fail2ban, CrowdSec, Traefik or a WordPress plugin, with TTLs and alerts | planned |
+| 4 | `respond` | Daemon that tails logs, combines scores, policy, trap hits and canary callbacks, and bans with TTLs and reasons. Implemented so far: `respond run/status/bans/ban/unban/explain/replay/sync/resume`; incremental sliding windows per client and per /24 or /48; rules with escalation 1h, 6h, 1d, 1w; safety rails (report-only by default, allowlist and private ranges, verified bots never banned, minimum evidence, width limits, circuit breaker, pardon after unban, SSH lockout guard, dry run for every backend); sqlite state; backends for nftables, ipset/iptables (Docker aware), fail2ban, CrowdSec, nginx, wp-probe-guard, Cloudflare IP Lists and webhooks; ntfy/webhook/mail alerts | in progress |
 | 5 | `exposure` + `vpatch` | Outside-in scan of your own sites for what agents look for first; virtual patches generated within minutes when installed software matches a known exploited vulnerability | planned |
 | 6 | `guard` | Session scoring on login, signup, password reset and checkout against account takeover, card testing and fake accounts | planned |
 | 7 | `host` | Honeytokens on servers, agent-on-host detection (AI API egress, AI CLIs with permission bypass flags, agent config changes), backup integrity | planned |
@@ -269,6 +269,41 @@ Canary values used
 
 Checked live with nginx 1.24, Apache 2.4.58 and Traefik 3.8.3/2.11.67: decoys, acknowledgements, maze, tarpit, the challenge with forged and replayed cookies, and search engines kept out (95 checks). The Apache challenge only checks that the cookie is present.
 
+### respond
+
+The part that acts: it follows the access logs and the trap and canary event files, and turns what it sees into bans that expire, with a reason and the evidence stored for each one. It starts in report-only mode. Every ban needs two different signals or one high-confidence one (a canary used, an agent that followed a hidden notice, a trap script). Verified bots, your allowlist, private ranges and networks wider than /24 or /48 are never banned. A burst of bans opens a circuit breaker, and no firewall backend may drop your SSH port. Full guide: [docs/respond.md](docs/respond.md).
+
+```
+python3 -m agentwall respond replay  /var/log/nginx/access.log* --events /var/log/agentwall/traps.jsonl
+python3 -m agentwall respond run     --config /etc/agentwall/respond.ini      # or the systemd unit in examples/systemd/
+python3 -m agentwall respond status
+python3 -m agentwall respond bans    --active
+python3 -m agentwall respond explain 203.0.113.50
+python3 -m agentwall respond ban     203.0.113.7 --ttl 6h --reason "credential stuffing" --dry-run
+python3 -m agentwall respond unban   203.0.113.7
+python3 -m agentwall respond sync    # after a reboot or a firewall reload
+```
+
+`replay` runs the whole pipeline over old logs with their own clock and says what would have been banned and whether any person would have been hit. On the samples in `examples/`:
+
+```
+Would have been applied
+  time      target         action  ttl  rule        signals                 requests  humans  evidence
+  01:19:48  203.0.113.99   ban      1h  automation  score,bait                    61       0  score 100 over 30m: requested bait paths: /.env, /.env....
+  02:22:37  203.0.113.99   ban      6h  automation  score,bait                   100       0  score 100 over 30m: requested bait paths: /wp-json/wp/v...
+  08:00:00  203.0.113.50   ban      1h  trap        trap                           0       0  script 0.72: requested 3 trap paths (/.env, /.git/confi...
+  10:00:01  203.0.113.140  ban      1d  canary      canary,shibboleth,trap         0       0  a canary value served to it in a decoy was used from 20...
+  10:02:05  203.0.113.141  ban      1d  canary      canary                         0       0  used canary token tqv4hm2xk7adb5f (trap-decoy)
+
+Decisions
+  applied 5, extended 1, insufficient-evidence 8
+
+Estimated effect on human-likely clients
+  0 of 70 human-likely clients banned, 0 of their 2690 requests inside a ban
+```
+
+Backends: nftables sets with kernel timeouts, ipset with iptables (both with a Docker mode), fail2ban, CrowdSec, an nginx deny include tested with `nginx -t` before every reload, wp-probe-guard (local or `docker exec`), Cloudflare IP Lists and a signed webhook. nftables, ipset/iptables and nginx were checked against the real binaries; the others against stubs and mock APIs.
+
 ## Example output
 
 The sample log in `examples/` is synthetic and can be rebuilt with `python3 tests/make_sample_log.py`. It is one day of a small shop: 70 people browsing with all their assets, GPTBot, ClaudeBot and Googlebot from inside their ranges, a fake GPTBot and a fake Googlebot, a `python-requests` scraper walking `?page=`, a browser-looking client probing for `.env` files once a minute at night, and a scraper spread over 18 IPv6 addresses. `examples/range-cache/` holds range lists built from the test fixtures (documentation addresses, not the real lists), so the example works offline. The warning in the output is expected: that cache has a fixed date.
@@ -352,6 +387,8 @@ With real traffic, run `update-ranges` first and drop `--cache-dir`.
 | `policy simulate` | human-likely blocks within `--max-human-deny` | above it | error |
 | `policy build` | written (with `--diff`: nothing would change) | with `--diff`: something would change | error |
 | `policy diff` | the two policies are the same | they differ | error |
+| `respond replay` | no more than `--max-human` human-likely clients banned | more than that | error |
+| `respond ban`, `unban`, `sync` | done on every backend | a backend failed (the ban is still recorded) | error, including a configuration refused by the SSH lockout guard |
 
 Exit 1 is meant for cron and monitoring: run `detect` on yesterday's log and alert when it returns 1.
 
@@ -361,7 +398,7 @@ Exit 1 is meant for cron and monitoring: run `detect` on yesterday's log and ale
 python3 -m unittest discover -s tests
 ```
 
-The suite builds its own fixture logs (every supported format, gzip, stdin) and uses small range files under `tests/fixtures/ranges/`, so it does not need the network. Policy compilers are compared with golden files in `tests/golden/`; after an intended change, regenerate them with `AGENTWALL_UPDATE_GOLDEN=1 python3 -m unittest discover -s tests -p test_targets.py` and review the diff.
+The suite builds its own fixture logs (every supported format, gzip, stdin) and uses small range files under `tests/fixtures/ranges/`, so it does not need the network. Policy compilers are compared with golden files in `tests/golden/`; after an intended change, regenerate them with `AGENTWALL_UPDATE_GOLDEN=1 python3 -m unittest discover -s tests -p test_targets.py` and review the diff. The respond tests run backends against stub binaries (`tests/stubs/stub.py` stands in for nft, ipset, iptables, fail2ban-client, nginx, wp and docker) and local mock HTTP servers for CrowdSec, Cloudflare and webhooks, so nothing touches the firewall or the network; one of them measures throughput and prints it.
 
 ## Known limitations
 
@@ -370,7 +407,7 @@ The suite builds its own fixture logs (every supported format, gzip, stdin) and 
 - Combined logs carry only the Referer and User-Agent headers, so header checks are limited to those two.
 - A client behind a shared NAT or a CDN shows up as one address. Put the real client address in the log (`real_ip_header` in nginx, `forwardedHeaders` in Traefik) before trusting the per-client figures.
 - Behaviour scores are hints, not proof. `detect` only reports; nothing is blocked.
-- Policy builds are a snapshot: spoofers and high scores found after the build need a new build until phase 4 updates the address lists live. Apache limits are only marked, `challenge` and `tarpit` need the trap server (`policy build --traps`; without it servers answer 429), and the Cloudflare output is not checked against the API. More in [docs/policy.md](docs/policy.md#limitations).
+- Policy builds are a snapshot: spoofers and high scores found after the build need a new build, or `respond` to ban them live. Apache limits are only marked, `challenge` and `tarpit` need the trap server (`policy build --traps`; without it servers answer 429), and the Cloudflare output is not checked against the API. More in [docs/policy.md](docs/policy.md#limitations).
 - Traps and canary tokens only see what reaches them: an acknowledgement proves an agent, its absence proves nothing, and a fake key used against the real provider is invisible here. See [docs/traps.md](docs/traps.md#limitations) and [docs/canary.md](docs/canary.md#types-and-what-each-one-can-detect).
 
 ## Related tools

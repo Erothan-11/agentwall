@@ -1,6 +1,6 @@
 # traps
 
-`agentwall traps` serves decoys that only an automated client asks for, and records who asked, how and how fast. People and verified search engines never reach them in normal use. Every hit is a high-confidence event that `detect`, `policy simulate` and the planned phase 4 daemon can use.
+`agentwall traps` serves decoys that only an automated client asks for, and records who asked, how and how fast. People and verified search engines never reach them in normal use. Every hit is a high-confidence event that `detect`, `policy simulate` and `respond` (phase 4, [respond.md](respond.md)) use.
 
 ```
 python3 -m agentwall traps serve   [--config FILE] [--listen ADDR] [--events FILE]

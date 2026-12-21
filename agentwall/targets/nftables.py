@@ -49,7 +49,8 @@ def ruleset(ctx):
         "#   nft delete table inet agentwall",
         "# Deny set: %s from the detect run, each entry expires after %s." % (
             " and ".join(deny_flags) or "nothing", timeout),
-        "# Phase 4 (respond) adds and removes entries live with 'nft add element'.",
+        "# Live bans from 'agentwall respond' are in their own table (inet agentwall_respond),",
+        "# so reloading this file does not remove them.",
         "",
         "table inet agentwall",
         "delete table inet agentwall",

@@ -42,9 +42,18 @@ Goal: make automated clients reveal themselves with signals that humans and sear
 
 ## Phase 4 - respond (block)
 
-- Long-running daemon tailing logs, combining detect score, policy, trap hits and canary callbacks.
-- Actions: nftables set with timeout, fail2ban, CrowdSec decisions, Traefik dynamic config, WordPress plugin bridge, optional CDN API.
-- TTLs, allowlists, reasons stored per ban, `agentwall unban`, alerts via ntfy/webhook.
+Goal: turn detect scores, policy decisions, trap hits, shibboleth classifications and canary callbacks into reversible bans on real enforcement points, with safety rails strong enough to run unattended. Reference: [docs/respond.md](docs/respond.md).
+
+- Long-running daemon (`respond run`) following access logs and event files like `tail -F` (rename and copytruncate rotation, saved positions, stdin), with bounded queues and memory. Done; 15,000 to 24,000 lines per second on a laptop.
+- Incremental sliding windows per client and per /24 or /48 network, scored with the phase 1 code, verified identities cached, optional background reverse DNS, phase 2 policy per request, instant signals from traps, shibboleths and canaries. Done.
+- Rules in `respond.ini` (ban, limit, challenge, alert; client or network scope; TTL) with escalation 1h, 6h, 1d, 1w for repeat offenders. Done.
+- Safety rails, all on by default: report-only mode, allowlist plus private ranges and own addresses, verified bots and published ranges never banned, minimum evidence, no networks wider than /24 or /48, pardon after a manual unban, circuit breaker until `respond resume`, TTL bounds, SSH lockout guard (port lists of firewall backends must not include 22, the sshd_config ports or `ssh_ports`), dry run for every backend. Done.
+- sqlite state with bans, decisions and evidence; expiry; `respond sync` after a reboot or flush, also run at daemon start. Done.
+- Backends: nftables sets with timeouts (Docker forward mode), ipset with iptables and DOCKER-USER, fail2ban, CrowdSec LAPI, nginx deny include with `nginx -t` and coalesced reloads, wp-probe-guard bridge, Cloudflare IP Lists, signed webhook. Done; nftables, ipset/iptables and nginx validated against real binaries, the others against stubs and mock APIs.
+- Alerts per ban or as a digest through ntfy, webhook and mail; breaker trips and backend failures always sent. Done.
+- CLI: run, status, bans, ban, unban, explain, replay (with the estimated effect on human-likely clients), sync, resume. Done.
+- Deployment: hardened systemd unit, fail2ban jail, logrotate and Docker notes. Done.
+- Still open: a week of report-only and then enforce use on real traffic, live checks against fail2ban, CrowdSec, Cloudflare and wp-probe-guard, a Traefik backend (dynamic config or plugin) instead of relying on nftables or CrowdSec in front of it, and per-account signals that come with phase 6.
 
 ## Phase 5 - exposure and vpatch
 

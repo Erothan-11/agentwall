@@ -1,0 +1,99 @@
+# Copyright (c) 2026 Fran Rudes (@Erothan-11)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# agentwall respond as a systemd service. Install:
+#   sudo useradd --system --home /var/lib/agentwall --shell /usr/sbin/nologin agentwall
+#   sudo usermod -aG adm agentwall          # read /var/log/nginx (Debian/Ubuntu)
+#   sudo install -d -o agentwall /var/log/agentwall
+#   sudo cp examples/respond.ini /etc/agentwall/respond.ini   # set mode, sources, backends
+#   sudo cp examples/systemd/agentwall-respond.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now agentwall-respond
+#   journalctl -u agentwall-respond -f
+#
+# This unit fits nftables, ipset, CrowdSec, Cloudflare and webhook backends:
+# the only privilege is CAP_NET_ADMIN (plus CAP_NET_RAW for iptables).
+# The nginx, fail2ban and WordPress-in-Docker backends need to signal nginx,
+# talk to the root-only fail2ban socket or run 'docker exec', which a plain
+# user cannot do. For those, see the drop-in at the end of this file.
+#
+# At start the daemon puts the active bans back into the backends (the
+# kernel sets are empty after a reboot or a firewall reload). After
+# 'systemctl restart nftables' or 'nft flush ruleset' run
+# 'agentwall respond sync' or restart this service.
+
+[Unit]
+Description=agentwall respond: reversible bans from access logs, traps and canary tokens
+Documentation=https://github.com/Erothan-11/agentwall/blob/main/docs/respond.md
+After=network-online.target nftables.service docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=agentwall
+Group=agentwall
+SupplementaryGroups=adm
+Environment=AGENTWALL_RESPOND_CONFIG=/etc/agentwall/respond.ini
+# Secrets for backends and alerts, readable by root only (chmod 600):
+#   AGENTWALL_CROWDSEC_PASSWORD=...  CLOUDFLARE_API_TOKEN=...  AGENTWALL_SMTP_PASSWORD=...
+EnvironmentFile=-/etc/agentwall/respond.env
+# Put 'state = /var/lib/agentwall/respond.db' in respond.ini.
+StateDirectory=agentwall
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/agentwall
+ExecStart=/usr/bin/python3 -m agentwall respond run
+# SIGHUP re-reads bans and pardons from the state database (it also does so every few seconds).
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+# Without this, a crash loop could hide a broken config: give up after 5 tries in 5 minutes.
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+# Privileges: netlink for nft and ipset, raw sockets for iptables.
+AmbientCapabilities=CAP_NET_ADMIN CAP_NET_RAW
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW
+NoNewPrivileges=yes
+
+# Sandbox.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+UMask=0077
+ReadOnlyPaths=/etc/agentwall
+# Bounded memory: the engine keeps max_clients/max_networks in an LRU.
+MemoryMax=512M
+TasksMax=64
+
+[Install]
+WantedBy=multi-user.target
+
+# Drop-in for the nginx, fail2ban or WordPress (docker exec) backends:
+#   sudo systemctl edit agentwall-respond
+#
+#   [Service]
+#   User=root
+#   Group=root
+#   AmbientCapabilities=
+#   CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_KILL CAP_DAC_OVERRIDE CAP_CHOWN CAP_FOWNER
+#   # nginx: the directory of deny_file and flags_file must be writable.
+#   ReadWritePaths=/etc/nginx/agentwall
+#   # fail2ban: its socket.  docker: the docker socket.
+#   ReadWritePaths=/run/fail2ban /run/docker.sock
+#
+# Running as root weakens the sandbox; 'docker exec' access is root
+# access to the host. Prefer nftables or CrowdSec when you can.

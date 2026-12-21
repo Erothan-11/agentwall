@@ -1,0 +1,28 @@
+# Copyright (c) 2026 Fran Rudes (@Erothan-11)
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Log rotation and agentwall respond.
+#
+# Access logs: keep the logrotate config your distribution ships for nginx
+# (rename, then USR1 so nginx reopens) or a copytruncate one. respond follows
+# both: a renamed file is read to its end, then the new one from its start;
+# a truncated file is read again from the top.
+#
+# Trap and canary event files (*.jsonl) rotate themselves by size
+# ([events] max_bytes and backups in traps.ini and canary.ini) and keep the
+# file open, so do not rotate them with a rename. If you need logrotate for
+# them anyway (age based retention), use copytruncate:
+#
+# /etc/logrotate.d/agentwall
+/var/log/agentwall/*.jsonl {
+    weekly
+    rotate 4
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+}
+#
+# respond itself writes to the journal; its history lives in the sqlite
+# state and is trimmed by [respond] retention and evidence_retention.

@@ -135,11 +135,64 @@ class Score:
         return "; ".join(r["detail"] for r in items)
 
 
-def score_client(records, cfg, group=False):
-    """Score a list of Records from one client (or one network when group=True)."""
-    t, w = cfg.t, cfg.w
+def bait_match(path, cfg):
+    return any(p.search(path) for p in cfg.bait)
+
+
+def stats_of(records, cfg):
+    """The raw counts behind a score, from a list of Records (any order).
+
+    The streaming engine of 'respond' keeps the same counts incrementally
+    over a sliding window and scores them with score_stats(), so a live
+    score and a detect score of the same requests agree.
+    """
     recs = sorted(records, key=lambda r: r.ts)
     n = len(recs)
+    st = {"n": n}
+    if not n:
+        return st
+    epochs = [r.ts.timestamp() for r in recs]
+    per_minute = Counter(int(e // 60) for e in epochs)
+    st["peak"] = max(per_minute.values())
+    burst, j = 0, 0
+    for i in range(n):
+        while epochs[i] - epochs[j] >= 10:
+            j += 1
+        burst = max(burst, i - j + 1)
+    st["burst"] = burst
+    pages = [r for r in recs if not is_asset(r.path, cfg)]
+    st["pages"] = len(pages)
+    st["assets"] = n - len(pages)
+    page_paths = [r.path for r in pages]
+    st["seq_run"], st["seq_where"] = _sequential(page_paths)
+    st["distinct_pages"] = len(set(page_paths))
+    deep = [r for r in pages if _bare_path(r.path) not in NON_CONTENT and r.path != "/"]
+    st["deep"] = len(deep)
+    st["deep_noref"] = sum(1 for r in deep if not r.referer)
+    st["empty_ua"] = sum(1 for r in recs if not r.ua)
+    st["outdated"] = Counter(o for o in (_outdated(r.ua, cfg) for r in recs if r.ua) if o)
+    st["uas"] = len(set(r.ua for r in recs))
+    st["errors"] = sum(1 for r in recs if 400 <= r.status < 500)
+    st["bait"] = list(dict.fromkeys(r.path for r in recs if bait_match(r.path, cfg)))
+    st["bait_hits"] = sum(1 for r in recs if bait_match(r.path, cfg))
+    gaps = [b - a for a, b in zip(epochs, epochs[1:])]
+    st["gaps"] = len(gaps)
+    st["gap_sum"] = sum(gaps)
+    mean = st["gap_sum"] / len(gaps) if gaps else 0.0
+    st["gap_sq"] = sum((g - mean) ** 2 for g in gaps)  # centred sum of squares
+    st["night"] = sum(1 for r in recs if r.ts.hour < 6)
+    return st
+
+
+def score_client(records, cfg, group=False):
+    """Score a list of Records from one client (or one network when group=True)."""
+    return score_stats(stats_of(records, cfg), cfg, group)
+
+
+def score_stats(st, cfg, group=False):
+    """Score from the counts of stats_of() (or the incremental equivalent)."""
+    t, w = cfg.t, cfg.w
+    n = st["n"]
     features = {"requests": n}
     if n < t["min_requests"]:
         return Score(0, [], features, scored=False)
@@ -151,66 +204,55 @@ def score_client(records, cfg, group=False):
         if points > 0:
             signals.append({"signal": name, "points": round(points, 1), "detail": detail})
 
-    epochs = [r.ts.timestamp() for r in recs]
-
     # Rate and burstiness
-    per_minute = Counter(int(e // 60) for e in epochs)
-    peak = max(per_minute.values())
+    peak = st["peak"]
     features["peak_per_minute"] = peak
     add("rate", _ramp(peak, t.get("rate_low", 20), t.get("rate_high", 120)),
         "%d requests in one minute" % peak)
-    burst, j = 0, 0
-    for i in range(n):
-        while epochs[i] - epochs[j] >= 10:
-            j += 1
-        burst = max(burst, i - j + 1)
+    burst = st["burst"]
     features["peak_per_10s"] = burst
     add("burst", _ramp(burst, t.get("burst_low", 5), t.get("burst_high", 25)),
         "%d requests within 10 seconds" % burst)
 
     # Pages versus assets
-    pages = [r for r in recs if not is_asset(r.path, cfg)]
-    assets = n - len(pages)
+    pages, assets = st["pages"], st["assets"]
     share = assets / float(n)
-    features["pages"] = len(pages)
+    features["pages"] = pages
     features["asset_share"] = round(share, 3)
     min_pages = t["min_pages"]
-    if len(pages) >= min_pages:
+    if pages >= min_pages:
         limit = t.get("asset_share", 0.05)
         if share < limit:
             add("no_assets", 1.0 - share / limit,
-                "%d pages and %d CSS/JS/image requests" % (len(pages), assets))
+                "%d pages and %d CSS/JS/image requests" % (pages, assets))
 
-    page_paths = [r.path for r in pages]
-    run, where = _sequential(page_paths)
+    run, where = st["seq_run"], st["seq_where"]
     features["sequential_run"] = run
     if where:
         add("sequential", _ramp(run, t.get("sequential_min_run", 5) - 1, t.get("sequential_full_run", 20)),
             "walked %s from %d to %d (%d in a row)" % (where[0], where[1], where[2], run))
 
-    if len(pages) >= t.get("distinct_min_pages", 30):
-        ratio = len(set(page_paths)) / float(len(pages))
+    if pages >= t.get("distinct_min_pages", 30):
+        ratio = st["distinct_pages"] / float(pages)
         features["distinct_ratio"] = round(ratio, 3)
         add("distinct_paths", _ramp(ratio, t.get("distinct_ratio_low", 0.85), t.get("distinct_ratio_high", 0.98)),
             "%.0f%% of pages requested only once" % (ratio * 100))
 
-    deep = [r for r in pages if _bare_path(r.path) not in NON_CONTENT and r.path != "/"]
-    if len(deep) >= min_pages:
-        empty = sum(1 for r in deep if not r.referer)
-        ref_share = empty / float(len(deep))
+    if st["deep"] >= min_pages:
+        ref_share = st["deep_noref"] / float(st["deep"])
         features["no_referer_share"] = round(ref_share, 3)
         add("no_referer", _ramp(ref_share, t.get("no_referer_low", 0.5), 1.0),
             "%.0f%% of inner pages without Referer" % (ref_share * 100))
 
     # User-Agent
-    empty_ua = sum(1 for r in recs if not r.ua) / float(n)
-    old = Counter(o for o in (_outdated(r.ua, cfg) for r in recs if r.ua) if o)
+    empty_ua = st["empty_ua"] / float(n)
+    old = st["outdated"]
     old_share = sum(old.values()) / float(n)
     if empty_ua >= 0.5:
         add("ua_anomaly", empty_ua, "empty User-Agent on %.0f%% of requests" % (empty_ua * 100))
     elif old_share >= 0.5:
         add("ua_anomaly", 0.7 * old_share, "outdated browser in User-Agent (%s)" % old.most_common(1)[0][0])
-    uas = len(set(r.ua for r in recs))
+    uas = st["uas"]
     features["user_agents"] = uas
     if not group:
         add("ua_rotation", _ramp(uas, t.get("ua_rotation_low", 2), t.get("ua_rotation_high", 8)),
@@ -218,33 +260,28 @@ def score_client(records, cfg, group=False):
 
     # Errors
     if n >= 10:
-        err = sum(1 for r in recs if 400 <= r.status < 500) / float(n)
+        err = st["errors"] / float(n)
         features["error_share"] = round(err, 3)
         add("errors", _ramp(err, t.get("error_low", 0.2), t.get("error_high", 0.6)),
             "%.0f%% of answers were 4xx" % (err * 100))
 
     # Bait paths
-    bait_hits = []
-    for r in recs:
-        if any(p.search(r.path) for p in cfg.bait):
-            bait_hits.append(r.path)
-    features["bait_hits"] = len(bait_hits)
-    if bait_hits:
-        uniq = list(dict.fromkeys(bait_hits))
+    features["bait_hits"] = st["bait_hits"]
+    uniq = st["bait"]
+    if uniq:
         more = " (+%d more)" % (len(uniq) - 3) if len(uniq) > 3 else ""
         add("bait", 1.0, "requested bait paths: %s%s" % (", ".join(uniq[:3]), more))
 
     # Pacing
-    if not group and n >= 11:
-        gaps = [b - a for a, b in zip(epochs, epochs[1:])]
-        mean = sum(gaps) / len(gaps)
+    if not group and n >= 11 and st["gaps"]:
+        mean = st["gap_sum"] / st["gaps"]
         if mean >= t.get("pacing_min_interval", 2):
-            sd = math.sqrt(sum((g - mean) ** 2 for g in gaps) / len(gaps))
+            sd = math.sqrt(max(0.0, st["gap_sq"]) / st["gaps"])
             cv = sd / mean
             features["pacing_cv"] = round(cv, 3)
             strength = 1.0 - _ramp(cv, t.get("pacing_cv_low", 0.1), t.get("pacing_cv_high", 0.5))
             add("pacing", strength, "one request every %.0fs (+/- %.0fs)" % (mean, sd))
-            night = sum(1 for r in recs if r.ts.hour < 6) / float(n)
+            night = st["night"] / float(n)
             features["night_share"] = round(night, 3)
             if strength > 0 and night >= t.get("night_share", 0.8):
                 add("night", strength, "%.0f%% of requests between 00:00 and 06:00" % (night * 100))

@@ -197,7 +197,7 @@ The most important line is the **estimated false positives**: requests that phas
 
 "Human-likely" is a hint, not a fact: a slow scraper with a browser User-Agent counts as human until its score is high enough. The estimate is a lower bound for bots and an upper bound for people.
 
-`--events FILE` (repeatable) adds trap and canary events ([traps.md](traps.md#events)) to the behaviour score before flagging, so a client that hit a decoy or used a canary value is flagged the way the phase 4 daemon will flag it. `detect --events` does the same for a detect run.
+`--events FILE` (repeatable) adds trap and canary events ([traps.md](traps.md#events)) to the behaviour score before flagging, so a client that hit a decoy or used a canary value is flagged the way `respond` flags it ([respond.md](respond.md)). `detect --events` does the same for a detect run.
 
 ## Comparing: `policy diff` and `build --diff`
 
@@ -216,7 +216,7 @@ agentwall policy build POLICY [--target T[,T...]|all] [-o DIR] [--diff] [--detec
 
 Output goes to `DIR/<target>/`. Each file starts with a header naming the policy file and its SHA-256, the range lists used and the detect report, and carries no timestamp: the same inputs always give the same bytes, so the files can be kept in git and reviewed as diffs.
 
-`--detect REPORT.json` takes the output of `agentwall detect --json`. Spoofers and clients or networks scoring at or above `limit_above` become address lists (nginx `geo`, Apache `-R`, Traefik `ClientIP`, nftables sets, Cloudflare `ip.src`). These lists are a snapshot; phase 4 will keep them up to date.
+`--detect REPORT.json` takes the output of `agentwall detect --json`. Spoofers and clients or networks scoring at or above `limit_above` become address lists (nginx `geo`, Apache `-R`, Traefik `ClientIP`, nftables sets, Cloudflare `ip.src`). These lists are a snapshot; `agentwall respond` bans new ones live ([respond.md](respond.md)).
 
 ### robots
 
@@ -316,7 +316,7 @@ A consumer does what nginx does: match the User-Agent against `bots[].ua_regex` 
 
 ## Limitations
 
-- The server targets know what a detect run knew when the policy was built. Scores and spoofers found later need a new build until phase 4 updates the lists live.
+- The server targets know what a detect run knew when the policy was built. Scores and spoofers found later need a new build, or `agentwall respond` to ban them as they appear.
 - Verification is by published ranges only. A bot whose list is not cached, or that only documents reverse DNS, is unverifiable and falls under `unknown`.
 - A User-Agent that matches two signatures gets the first one in nginx, Apache and the simulator; Traefik and Cloudflare test each signature on its own and may pick either.
 - Apache limits are only marked; Cloudflare output is not checked against the API.
