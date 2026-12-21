@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Fran Rudes (@Erothan-11)
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Command line interface: agentwall detect | update-ranges | signatures | policy | traps | canary | respond |
-exposure | vpatch | guard."""
+exposure | vpatch | guard | backup."""
 
 import argparse
 import os
@@ -9,6 +9,7 @@ import sys
 
 from . import __version__
 from . import behaviour, logparse, policycli, report, signatures, verify
+from .backup import cli as backupcli
 from .canary import cli as canarycli
 from .exposure import cli as exposurecli
 from .guard import cli as guardcli
@@ -82,6 +83,7 @@ def build_parser():
     p.exposure_parser = exposurecli.add_parser(sub)
     p.vpatch_parser = vpatchcli.add_parser(sub)
     p.guard_parser = guardcli.add_parser(sub)
+    p.backup_parser = backupcli.add_parser(sub)
     return p
 
 
@@ -198,6 +200,8 @@ def main(argv=None):
             return vpatchcli.run(args, parser.vpatch_parser)
         if args.command == "guard":
             return guardcli.run(args, parser.guard_parser)
+        if args.command == "backup":
+            return backupcli.run(args, parser.backup_parser)
         return cmd_signatures(args)
     except (OSError, ValueError) as e:
         _err(e)
