@@ -565,7 +565,7 @@ class OSVFeed(unittest.TestCase):
             json.dump({"lockfileVersion": 3, "packages": {"node_modules/example-lib": {"version": "1.4.1"}}}, f)
         cfg = os.path.join(d, "vpatch.ini")
         with open(cfg, "w") as f:
-            f.write("[vpatch]\ncache_dir = %s\nstate = %s\n[inventory]\npackages = dpkg:%s %s\nos_release = %s\n"
+            f.write("[vpatch]\ncache_dir = %s\nstate = %s\n[inventory]\npackages = dpkg:%s app1=%s\nos_release = %s\n"
                     "apps = confluence=8.5.1\n[feed:kev]\nurl = %s/kev.json\n[feed:osv]\nurl = %s\n"
                     "[feed:epss]\nenabled = no\n[feed:wordfence]\nenabled = no\n"
                     % (d.replace("\\", "/"), os.path.join(d, "s.json").replace("\\", "/"), status.replace("\\", "/"),
@@ -583,6 +583,7 @@ class OSVFeed(unittest.TestCase):
         self.assertNotIn("not in the cache", err)
         self.assertIn("examplessl (Debian:12)", out)
         self.assertIn("example-lib (npm)", out)
+        self.assertIn("  app1  ", out)                              # SITE= prefix names the lock file's site
         self.assertIn("confluence (app)", out)
         self.assertIn("product in KEV", out)
         self.assertIn("OSV.dev", out)

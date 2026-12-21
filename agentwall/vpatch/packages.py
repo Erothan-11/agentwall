@@ -607,12 +607,23 @@ def split_spec(spec):
     return guess_kind(spec), spec
 
 
+_SITE_PREFIX = re.compile(r"^([A-Za-z0-9][A-Za-z0-9_.-]*)=(.+)$")
+
+
 def load(spec, os_release="", site=""):
-    """(components, notes) for one KIND:PATH spec."""
-    kind, path = split_spec(spec.strip())
+    """(components, notes) for one [SITE=][KIND:]PATH spec."""
+    spec = spec.strip()
+    m = _SITE_PREFIX.match(spec)
+    if m:
+        site, spec = m.group(1), m.group(2)
+    kind, path = split_spec(spec)
     notes = []
     if kind == "image":
-        return parse_image(path)
+        comps, notes = parse_image(path)
+        if site:
+            for c in comps:
+                c.site = site
+        return comps, notes
     text = _read(path)
     label = site or (os.path.dirname(os.path.abspath(path)) if kind not in ("dpkg", "apk", "rpm") else "local")
     if kind in ("dpkg", "apk", "rpm"):

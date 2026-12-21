@@ -97,16 +97,19 @@ class Config(_Base):
         return self.get("inventory", "source", default)
 
     def package_specs(self):
-        """[inventory] packages: one KIND:PATH (or PATH) per line or word; relative paths from the config."""
-        from .packages import KINDS
+        """[inventory] packages: one [SITE=][KIND:]PATH per line or word; relative paths from the config."""
+        from .packages import KINDS, _SITE_PREFIX
         out = []
         for item in self.get("inventory", "packages", "").split():
+            m = _SITE_PREFIX.match(item)
+            site = m.group(1) + "=" if m else ""
+            item = m.group(2) if m else item
             kind, sep, rest = item.partition(":")
             if not (sep and kind in KINDS):
                 kind, rest = "", item
             p = os.path.expanduser(rest)
             p = p if os.path.isabs(p) else os.path.join(self.base, p)
-            out.append("%s:%s" % (kind, p) if kind else p)
+            out.append(site + ("%s:%s" % (kind, p) if kind else p))
         return out
 
     def apps(self):
