@@ -45,7 +45,7 @@ Details: [docs/threat-model.md](docs/threat-model.md).
 | 2 | `policy` | One policy file (allow search, deny training, protect checkout and login, rate limits) compiled to `robots.txt`, `ai.txt`, `llms.txt` and enforcement configs. Implemented so far: INI policy format with ordered rules and three presets, lint (`policy check`), simulation on real logs with false-positive estimate (`policy simulate`), `policy diff` and `build --diff`, compilers for robots.txt/ai.txt/llms.txt, nginx, Apache, Traefik v2/v3, nftables, Cloudflare and a WordPress JSON export | in progress |
 | 3 | `traps` + `canary` | Bait paths, hidden links, capped-cost link maze served only to unverified clients; agent shibboleths (hidden instructions plus timing to tell humans, scripts and LLM agents apart); self-hosted honeytokens with HTTP/DNS callbacks. Implemented so far: trap server with 30 decoys in 7 families, each embedding its own canary values; shibboleth notices in four phrasings with acknowledgement URLs; classifier and `traps report`; capped maze and tarpit; proof-of-work challenge with HMAC cookie; routing for nginx, Apache and Traefik from `policy build --traps`; `canary new/list/show/revoke/export/serve` for nine token types, with HTTP, fake AI API, Kubernetes, MCP, DNS and Postgres/MySQL/Redis/SSH listeners and ntfy/webhook alerts; `--events` for `detect` and `policy simulate` | in progress |
 | 4 | `respond` | Daemon that tails logs, combines scores, policy, trap hits and canary callbacks, and bans with TTLs and reasons. Implemented so far: `respond run/status/bans/ban/unban/explain/replay/sync/resume`; incremental sliding windows per client and per /24 or /48; rules with escalation 1h, 6h, 1d, 1w; safety rails (report-only by default, allowlist and private ranges, verified bots never banned, minimum evidence, width limits, circuit breaker, pardon after unban, SSH lockout guard, dry run for every backend); sqlite state; backends for nftables, ipset/iptables (Docker aware), fail2ban, CrowdSec, nginx, wp-probe-guard, Cloudflare IP Lists and webhooks; ntfy/webhook/mail alerts | in progress |
-| 5 | `exposure` + `vpatch` | Outside-in scan of your own sites for what agents look for first; virtual patches generated within minutes when installed software matches a known exploited vulnerability | planned |
+| 5 | `exposure` + `vpatch` | Outside-in scan of your own sites for what agents look for first; virtual patches generated within minutes when installed software matches a known exploited vulnerability. Implemented so far: `exposure init/verify/scan/list` with ownership proof (well-known file or DNS TXT; private addresses only without one), 31 checks reusing the trap bait list, soft-404 baseline, rate and request caps, fingerprints that never hold secret values, fix hints, events and deny rules; `vpatch inventory/update/check/rules/apply/status/expire` with WP-CLI, file and passive inventories, CISA KEV, FIRST EPSS and Wordfence Intelligence feeds, KEV > EPSS > CVSS priority, curated endpoint rules compiled to nginx, Apache, Traefik, ModSecurity/Coraza and Cloudflare with expiry, validation and rollback, alerts and an opt-in wp-safe-update hook | in progress |
 | 6 | `guard` | Session scoring on login, signup, password reset and checkout against account takeover, card testing and fake accounts | planned |
 | 7 | `host` | Honeytokens on servers, agent-on-host detection (AI API egress, AI CLIs with permission bypass flags, agent config changes), backup integrity | planned |
 | 8 | `mcp-audit` + `keywatch` | Offline MCP and agent configuration auditor with tool description pinning; spend and leak alarms for AI API keys | planned |
@@ -95,7 +95,7 @@ python3 -m agentwall detect [options] [LOG ...]
 Typical runs:
 
 ```bash
-# Refresh the published bot IP ranges (the only command that goes online by itself)
+# Refresh the published bot IP ranges (detect itself never goes online)
 python3 -m agentwall update-ranges
 
 # Today's nginx log plus the rotated ones
@@ -304,6 +304,24 @@ Estimated effect on human-likely clients
 
 Backends: nftables sets with kernel timeouts, ipset with iptables (both with a Docker mode), fail2ban, CrowdSec, an nginx deny include tested with `nginx -t` before every reload, wp-probe-guard (local or `docker exec`), Cloudflare IP Lists and a signed webhook. nftables, ipset/iptables and nginx were checked against the real binaries; the others against stubs and mock APIs.
 
+### exposure and vpatch
+
+`exposure` checks your own sites from outside for public `.env` files, `.git` directories, dumps and archives, debug and admin pages, version leaks, directory listings and WordPress exposures. A host has to prove ownership first (a token in `/.well-known/` or a DNS TXT record); without proof only loopback and private addresses are scanned. Findings describe what was found (key names, section names, a masked first line, a hash) and never hold a secret value. Details: [docs/exposure.md](docs/exposure.md).
+
+```
+python3 -m agentwall exposure init  www.example.com                  # prints the file or TXT record to publish
+python3 -m agentwall exposure scan  https://www.example.com [--json] [--events FILE] [--emit-rules DIR]
+```
+
+`vpatch` matches installed WordPress core, plugins and themes (WP-CLI, a copied JSON file, or versions seen by `exposure`) against CISA KEV, FIRST EPSS and Wordfence Intelligence, prioritises KEV, then EPSS, then CVSS, and for bugs whose request is known writes temporary deny rules that expire when the component is updated. It only writes into one configured directory, tests with `nginx -t` or your own commands, and puts the old files back when a test fails. Details, feed terms and limits: [docs/vpatch.md](docs/vpatch.md).
+
+```
+python3 -m agentwall vpatch update  --config /etc/agentwall/vpatch.ini   # the only command that goes online
+python3 -m agentwall vpatch check   --config /etc/agentwall/vpatch.ini   # exit 1 on high or KEV matches
+python3 -m agentwall vpatch apply   --config /etc/agentwall/vpatch.ini --write
+python3 -m agentwall vpatch expire  --config /etc/agentwall/vpatch.ini --write
+```
+
 ## Example output
 
 The sample log in `examples/` is synthetic and can be rebuilt with `python3 tests/make_sample_log.py`. It is one day of a small shop: 70 people browsing with all their assets, GPTBot, ClaudeBot and Googlebot from inside their ranges, a fake GPTBot and a fake Googlebot, a `python-requests` scraper walking `?page=`, a browser-looking client probing for `.env` files once a minute at night, and a scraper spread over 18 IPv6 addresses. `examples/range-cache/` holds range lists built from the test fixtures (documentation addresses, not the real lists), so the example works offline. The warning in the output is expected: that cache has a fixed date.
@@ -389,6 +407,9 @@ With real traffic, run `update-ranges` first and drop `--cache-dir`.
 | `policy diff` | the two policies are the same | they differ | error |
 | `respond replay` | no more than `--max-human` human-likely clients banned | more than that | error |
 | `respond ban`, `unban`, `sync` | done on every backend | a backend failed (the ban is still recorded) | error, including a configuration refused by the SSH lockout guard |
+| `exposure scan` | every host verified, nothing at `--fail-on` (high) or above | a finding at `--fail-on` or above | a host refused (no ownership proof) or error |
+| `vpatch check` | no match at `--fail-on` (high) or above | a match at `--fail-on` or above | error |
+| `vpatch apply`, `expire` | done, or dry run | written but the reload failed | a test command failed and the files were restored, or error |
 
 Exit 1 is meant for cron and monitoring: run `detect` on yesterday's log and alert when it returns 1.
 
@@ -398,7 +419,7 @@ Exit 1 is meant for cron and monitoring: run `detect` on yesterday's log and ale
 python3 -m unittest discover -s tests
 ```
 
-The suite builds its own fixture logs (every supported format, gzip, stdin) and uses small range files under `tests/fixtures/ranges/`, so it does not need the network. Policy compilers are compared with golden files in `tests/golden/`; after an intended change, regenerate them with `AGENTWALL_UPDATE_GOLDEN=1 python3 -m unittest discover -s tests -p test_targets.py` and review the diff. The respond tests run backends against stub binaries (`tests/stubs/stub.py` stands in for nft, ipset, iptables, fail2ban-client, nginx, wp and docker) and local mock HTTP servers for CrowdSec, Cloudflare and webhooks, so nothing touches the firewall or the network; one of them measures throughput and prints it.
+The suite builds its own fixture logs (every supported format, gzip, stdin) and uses small range files under `tests/fixtures/ranges/`, so it does not need the network. Policy compilers are compared with golden files in `tests/golden/`; after an intended change, regenerate them with `AGENTWALL_UPDATE_GOLDEN=1 python3 -m unittest discover -s tests -p test_targets.py` and review the diff. The virtual patch goldens in `tests/golden/vpatch/` are regenerated the same way with `-p test_vpatch.py`. exposure runs against a stub site on 127.0.0.1 and vpatch against hand-written trimmed copies of the KEV, EPSS and Wordfence formats in `tests/fixtures/vpatch/`, served locally. The respond tests run backends against stub binaries (`tests/stubs/stub.py` stands in for nft, ipset, iptables, fail2ban-client, nginx, wp and docker) and local mock HTTP servers for CrowdSec, Cloudflare and webhooks, so nothing touches the firewall or the network; one of them measures throughput and prints it.
 
 ## Known limitations
 
@@ -408,6 +429,7 @@ The suite builds its own fixture logs (every supported format, gzip, stdin) and 
 - A client behind a shared NAT or a CDN shows up as one address. Put the real client address in the log (`real_ip_header` in nginx, `forwardedHeaders` in Traefik) before trusting the per-client figures.
 - Behaviour scores are hints, not proof. `detect` only reports; nothing is blocked.
 - Policy builds are a snapshot: spoofers and high scores found after the build need a new build, or `respond` to ban them live. Apache limits are only marked, `challenge` and `tarpit` need the trap server (`policy build --traps`; without it servers answer 429), and the Cloudflare output is not checked against the API. More in [docs/policy.md](docs/policy.md#limitations).
+- `exposure` requests a fixed list of paths and only sees what a visitor sees; plugin versions from `readme.txt` can lag behind the code. `vpatch` covers WordPress only, its curated endpoint rules are few, and nginx, Apache, Traefik and Cloudflare do not see request bodies (ModSecurity/Coraza does). See [docs/exposure.md](docs/exposure.md#limitations) and [docs/vpatch.md](docs/vpatch.md#limitations).
 - Traps and canary tokens only see what reaches them: an acknowledgement proves an agent, its absence proves nothing, and a fake key used against the real provider is invisible here. See [docs/traps.md](docs/traps.md#limitations) and [docs/canary.md](docs/canary.md#types-and-what-each-one-can-detect).
 
 ## Related tools

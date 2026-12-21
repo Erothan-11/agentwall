@@ -123,7 +123,7 @@ Ordered by impact for small organisations, dependency, and how unique the contri
 | 2 | `policy` | In progress. Turns measurement into rules with a simulation step. |
 | 3 | `traps` + `canary` | Highest signal, lowest false positives, and the most distinctive part of the project. |
 | 4 | `respond` | Makes the signals act, with bans that expire. Bridges to fail2ban and CrowdSec. |
-| 5 | `exposure` + `vpatch` | Answers the shrinking patch window, starting with WordPress. |
+| 5 | `exposure` + `vpatch` | In progress. Answers the shrinking patch window, starting with WordPress. |
 | 6 | `guard` | Account takeover and checkout abuse, where shops lose money. |
 | 7 | `host` | Agent-on-host detection, honeytokens on servers, backup integrity. |
 | 8 | `mcp-audit` + `keywatch` | Protects the AI tools the organisation itself uses. |

@@ -1,0 +1,51 @@
+{
+ "title": "CISA Catalog of Known Exploited Vulnerabilities",
+ "catalogVersion": "2026.12.20",
+ "dateReleased": "2026-12-20T15:00:00.0000Z",
+ "count": 3,
+ "vulnerabilities": [
+  {
+   "cveID": "CVE-2020-25213",
+   "vendorProject": "Example vendor (fixture)",
+   "product": "File Manager plugin",
+   "vulnerabilityName": "File Manager plugin unrestricted file upload (fixture text)",
+   "dateAdded": "2021-11-03",
+   "shortDescription": "fixture",
+   "requiredAction": "Apply updates per vendor instructions.",
+   "dueDate": "2022-05-03",
+   "knownRansomwareCampaignUse": "Unknown",
+   "notes": "",
+   "cwes": [
+    "CWE-434"
+   ]
+  },
+  {
+   "cveID": "CVE-2026-90001",
+   "vendorProject": "Example vendor",
+   "product": "Example Forms",
+   "vulnerabilityName": "Example Forms unrestricted upload",
+   "dateAdded": "2026-12-01",
+   "shortDescription": "fixture",
+   "requiredAction": "Apply updates per vendor instructions.",
+   "dueDate": "2026-12-22",
+   "knownRansomwareCampaignUse": "Known",
+   "notes": "",
+   "cwes": [
+    "CWE-434"
+   ]
+  },
+  {
+   "cveID": "CVE-2026-99999",
+   "vendorProject": "Example vendor",
+   "product": "Unrelated",
+   "vulnerabilityName": "Unrelated",
+   "dateAdded": "2026-12-02",
+   "shortDescription": "fixture",
+   "requiredAction": "x",
+   "dueDate": "2026-12-23",
+   "knownRansomwareCampaignUse": "Unknown",
+   "notes": "",
+   "cwes": []
+  }
+ ]
+}

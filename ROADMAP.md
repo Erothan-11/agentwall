@@ -57,8 +57,13 @@ Goal: turn detect scores, policy decisions, trap hits, shibboleth classification
 
 ## Phase 5 - exposure and vpatch
 
-- `exposure`: outside-in scan of your own sites for `.env`, `.git`, backups, debug endpoints, admin panels, version leaks, directory listings.
-- `vpatch`: inventory of installed software (WordPress through WP-CLI first), matched against CISA KEV, EPSS and CMS vulnerability feeds; temporary deny rules for vulnerable endpoints in nginx, Traefik or OWASP CRS/Coraza within minutes, alert, optional safe update; rules expire when fixed.
+Goal: close the gap between a public exploit and the patch, starting with what agents probe first and with WordPress. References: [docs/exposure.md](docs/exposure.md), [docs/vpatch.md](docs/vpatch.md).
+
+- `exposure`: outside-in scan of your own sites for `.env`, `.git`, backups, debug endpoints, admin panels, version leaks, directory listings. Done: 31 checks in `signatures/exposure.ini`, secret paths taken from the trap catalogue (a test keeps them in step with the bait list), WordPress checks (xmlrpc, REST users, author redirects, wp-cron, generator, plugin readme and theme versions), security headers summary, TLS expiry.
+- Only hosts you control. Done: `exposure init` token, proof by `/.well-known/agentwall-<token>.txt` or DNS TXT (stdlib UDP client) checked before every scan on the same address the scan uses, target files with `verified-by`, `--i-own-this` only for loopback and private addresses.
+- Polite and private. Done: GET only, no redirects, 2 requests per second and 2 workers by default, request and body caps, honest User-Agent, soft-404 baseline; findings keep status, size, type, a redacted fingerprint and a hash, never a secret value (asserted by the tests); JSON, `exposure-finding` events, fix hints, `--emit-rules` for nginx, Apache and Traefik.
+- `vpatch`: inventory of installed software (WordPress through WP-CLI first), matched against CISA KEV, EPSS and CMS vulnerability feeds; temporary deny rules for vulnerable endpoints in nginx, Traefik or OWASP CRS/Coraza within minutes, alert, optional safe update; rules expire when fixed. Done: read-only WP-CLI inventory (local, docker exec, sudo prefixes), JSON file and passive inventories; KEV, EPSS (API or bulk CSV) and Wordfence Intelligence v3 (streamed, compact index) behind a pluggable feed interface, plus local advisories; version ranges with pre-releases and missing parts; KEV > EPSS > CVSS priority; curated rules (`signatures/vpatch-rules.ini`, REST routes denied in both forms) compiled to nginx, Apache, Traefik v2/v3, ModSecurity/Coraza and Cloudflare with expiry and coverage; `apply` with dry run by default, fixed output directory, test commands, rollback and one reload; `expire` on fix, removal or TTL; alerts through the respond notifier; opt-in wp-safe-update hook. nginx, Apache and Traefik output checked against the real servers.
+- Still open: WPScan and Patchstack sources for those with access, more curated endpoint rules, packages and container images in the inventory, a live check of the ModSecurity/Coraza output, and a month of daily use on real sites.
 
 ## Phase 6 - guard
 

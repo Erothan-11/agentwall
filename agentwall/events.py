@@ -6,10 +6,14 @@ Every module that sees something (traps, canary, later respond) writes the
 same fields, so one reader handles them all:
 
     ts        ISO 8601 UTC time with milliseconds
-    source    "traps" or "canary"
+    source    "traps", "canary", "exposure" or "vpatch"
     type      what happened: trap, maze, ack, asset, form, challenge-issued,
               challenge-passed, challenge-failed, tarpit, canary-http,
-              canary-dns, canary-tcp, mcp-call
+              canary-dns, canary-tcp, mcp-call; exposure-finding (a file or
+              endpoint of your own site found public) and vpatch-match (an
+              installed component matched a known vulnerability). The last
+              two have no client: they describe your site, not a visitor,
+              and score 0 so they never count as automation.
     client    the client address, after trusted proxy handling
     peer      the address of the TCP peer (the proxy, behind one)
     forwarded_for  the X-Forwarded-For chain as received (only when present)
@@ -39,12 +43,13 @@ SCORES = {
     "trap": 50, "maze": 30, "tarpit": 20, "ack": 90, "form": 70, "asset": 0,
     "challenge-issued": 0, "challenge-passed": 0, "challenge-failed": 10,
     "canary-http": 100, "canary-dns": 100, "canary-tcp": 100, "mcp-call": 100,
+    "exposure-finding": 0, "vpatch-match": 0,
 }
 SIGNALS = {
     "trap": "bait", "maze": "maze", "tarpit": "tarpit", "ack": "shibboleth", "form": "bait",
     "asset": "asset", "challenge-issued": "challenge", "challenge-passed": "challenge",
     "challenge-failed": "challenge", "canary-http": "canary", "canary-dns": "canary",
-    "canary-tcp": "canary", "mcp-call": "canary",
+    "canary-tcp": "canary", "mcp-call": "canary", "exposure-finding": "exposure", "vpatch-match": "vpatch",
 }
 MAX_FIELD = 1024
 

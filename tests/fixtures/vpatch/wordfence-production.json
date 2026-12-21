@@ -1,0 +1,478 @@
+{
+ "0b7f2a10-0001-4c1e-9a00-000000000001": {
+  "id": "0b7f2a10-0001-4c1e-9a00-000000000001",
+  "title": "Example Forms <= 2.4.0 - Unauthenticated Arbitrary File Upload",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Example Forms",
+    "slug": "example-forms",
+    "affected_versions": {
+     "* - 2.4.0": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "2.4.0",
+      "to_inclusive": true
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "2.4.1"
+    ],
+    "remediation": "Update to version 2.4.1, or a newer patched version"
+   }
+  ],
+  "informational": false,
+  "description": "Hand-written fixture record in the Wordfence Intelligence v3 production format.",
+  "references": [
+   "https://www.wordfence.com/threat-intel/vulnerabilities/id/0b7f2a10-0001-4c1e-9a00-000000000001?source=api-prod"
+  ],
+  "cwe": {
+   "id": 434,
+   "name": "Unrestricted Upload of File with Dangerous Type",
+   "description": "fixture"
+  },
+  "cvss": {
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "score": 9.8,
+   "rating": "Critical"
+  },
+  "cve": "CVE-2026-90001",
+  "cve_link": "https://www.cve.org/CVERecord?id=CVE-2026-90001",
+  "researchers": [
+   "Example Researcher"
+  ],
+  "published": "2026-11-02 10:00:00",
+  "updated": "2026-11-03 10:00:00",
+  "copyrights": {
+   "message": "This record contains material that is subject to copyright",
+   "defiant": {
+    "notice": "Copyright 2012-2026 Defiant Inc.",
+    "license": "Defiant hereby grants you a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license ... (fixture excerpt)",
+    "license_url": "https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/"
+   }
+  }
+ },
+ "0b7f2a10-0002-4c1e-9a00-000000000002": {
+  "id": "0b7f2a10-0002-4c1e-9a00-000000000002",
+  "title": "Example Gallery 1.0 - 1.2.0 - Authenticated (Contributor+) Stored Cross-Site Scripting",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Example Gallery",
+    "slug": "example-gallery",
+    "affected_versions": {
+     "1.0 - 1.2.0": {
+      "from_version": "1.0",
+      "from_inclusive": true,
+      "to_version": "1.2.0",
+      "to_inclusive": true
+     }
+    },
+    "patched": false,
+    "patched_versions": [],
+    "remediation": "No known patch available."
+   }
+  ],
+  "informational": false,
+  "description": "Hand-written fixture record in the Wordfence Intelligence v3 production format.",
+  "references": [
+   "https://www.wordfence.com/threat-intel/vulnerabilities/id/0b7f2a10-0002-4c1e-9a00-000000000002?source=api-prod"
+  ],
+  "cwe": {
+   "id": 434,
+   "name": "Improper Neutralization of Input During Web Page Generation",
+   "description": "fixture"
+  },
+  "cvss": {
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "score": 6.4,
+   "rating": "Medium"
+  },
+  "cve": "CVE-2026-90002",
+  "cve_link": "https://www.cve.org/CVERecord?id=CVE-2026-90002",
+  "researchers": [
+   "Example Researcher"
+  ],
+  "published": "2026-11-02 10:00:00",
+  "updated": "2026-11-03 10:00:00",
+  "copyrights": {
+   "message": "This record contains material that is subject to copyright",
+   "defiant": {
+    "notice": "Copyright 2012-2026 Defiant Inc.",
+    "license": "Defiant hereby grants you a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license ... (fixture excerpt)",
+    "license_url": "https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/"
+   }
+  }
+ },
+ "0b7f2a10-0003-4c1e-9a00-000000000003": {
+  "id": "0b7f2a10-0003-4c1e-9a00-000000000003",
+  "title": "Example Cache < 3.0.0 - Sensitive Information Exposure",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Example Cache",
+    "slug": "example-cache",
+    "affected_versions": {
+     "* - 3.0.0": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "3.0.0",
+      "to_inclusive": false
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "3.0.0"
+    ],
+    "remediation": "Update to version 3.0.0, or a newer patched version"
+   }
+  ],
+  "informational": false,
+  "description": "Hand-written fixture record in the Wordfence Intelligence v3 production format.",
+  "references": [
+   "https://www.wordfence.com/threat-intel/vulnerabilities/id/0b7f2a10-0003-4c1e-9a00-000000000003?source=api-prod"
+  ],
+  "cwe": {
+   "id": 434,
+   "name": "Unrestricted Upload of File with Dangerous Type",
+   "description": "fixture"
+  },
+  "cvss": {
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "score": 5.3,
+   "rating": "Medium"
+  },
+  "cve": "CVE-2026-90003",
+  "cve_link": "https://www.cve.org/CVERecord?id=CVE-2026-90003",
+  "researchers": [
+   "Example Researcher"
+  ],
+  "published": "2026-11-02 10:00:00",
+  "updated": "2026-11-03 10:00:00",
+  "copyrights": {
+   "message": "This record contains material that is subject to copyright",
+   "defiant": {
+    "notice": "Copyright 2012-2026 Defiant Inc.",
+    "license": "Defiant hereby grants you a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license ... (fixture excerpt)",
+    "license_url": "https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/"
+   }
+  }
+ },
+ "0b7f2a10-0004-4c1e-9a00-000000000004": {
+  "id": "0b7f2a10-0004-4c1e-9a00-000000000004",
+  "title": "File Manager 6.0 - 6.8 - Unauthenticated Remote Code Execution",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "File Manager",
+    "slug": "wp-file-manager",
+    "affected_versions": {
+     "6.0 - 6.8": {
+      "from_version": "6.0",
+      "from_inclusive": true,
+      "to_version": "6.8",
+      "to_inclusive": true
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "6.9"
+    ],
+    "remediation": "Update to version 6.9, or a newer patched version"
+   }
+  ],
+  "informational": false,
+  "description": "Hand-written fixture record in the Wordfence Intelligence v3 production format.",
+  "references": [
+   "https://www.wordfence.com/threat-intel/vulnerabilities/id/0b7f2a10-0004-4c1e-9a00-000000000004?source=api-prod"
+  ],
+  "cwe": {
+   "id": 434,
+   "name": "Unrestricted Upload of File with Dangerous Type",
+   "description": "fixture"
+  },
+  "cvss": {
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "score": 10.0,
+   "rating": "Critical"
+  },
+  "cve": "CVE-2020-25213",
+  "cve_link": "https://www.cve.org/CVERecord?id=CVE-2020-25213",
+  "researchers": [
+   "Example Researcher"
+  ],
+  "published": "2026-11-02 10:00:00",
+  "updated": "2026-11-03 10:00:00",
+  "copyrights": {
+   "message": "This record contains material that is subject to copyright",
+   "defiant": {
+    "notice": "Copyright 2012-2026 Defiant Inc.",
+    "license": "Defiant hereby grants you a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license ... (fixture excerpt)",
+    "license_url": "https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/"
+   }
+  }
+ },
+ "0b7f2a10-0005-4c1e-9a00-000000000005": {
+  "id": "0b7f2a10-0005-4c1e-9a00-000000000005",
+  "title": "WordPress Core < 6.4.3 - Example Object Injection",
+  "software": [
+   {
+    "type": "core",
+    "name": "WordPress",
+    "slug": "wordpress",
+    "affected_versions": {
+     "* - 6.4.3": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "6.4.3",
+      "to_inclusive": false
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "6.4.3"
+    ],
+    "remediation": "Update to version 6.4.3, or a newer patched version"
+   }
+  ],
+  "informational": false,
+  "description": "Hand-written fixture record in the Wordfence Intelligence v3 production format.",
+  "references": [
+   "https://www.wordfence.com/threat-intel/vulnerabilities/id/0b7f2a10-0005-4c1e-9a00-000000000005?source=api-prod"
+  ],
+  "cwe": {
+   "id": 434,
+   "name": "Unrestricted Upload of File with Dangerous Type",
+   "description": "fixture"
+  },
+  "cvss": {
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "score": 7.5,
+   "rating": "High"
+  },
+  "cve": "CVE-2026-90004",
+  "cve_link": "https://www.cve.org/CVERecord?id=CVE-2026-90004",
+  "researchers": [
+   "Example Researcher"
+  ],
+  "published": "2026-11-02 10:00:00",
+  "updated": "2026-11-03 10:00:00",
+  "copyrights": {
+   "message": "This record contains material that is subject to copyright",
+   "defiant": {
+    "notice": "Copyright 2012-2026 Defiant Inc.",
+    "license": "Defiant hereby grants you a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license ... (fixture excerpt)",
+    "license_url": "https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/"
+   }
+  }
+ },
+ "0b7f2a10-0006-4c1e-9a00-000000000006": {
+  "id": "0b7f2a10-0006-4c1e-9a00-000000000006",
+  "title": "Kaswara Modern VC Addons <= 3.0.1 - Unauthenticated Arbitrary File Upload",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Kaswara Modern VC Addons",
+    "slug": "kaswara",
+    "affected_versions": {
+     "* - 3.0.1": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "3.0.1",
+      "to_inclusive": true
+     }
+    },
+    "patched": false,
+    "patched_versions": [],
+    "remediation": "No known patch available."
+   }
+  ],
+  "informational": false,
+  "description": "Hand-written fixture record in the Wordfence Intelligence v3 production format.",
+  "references": [
+   "https://www.wordfence.com/threat-intel/vulnerabilities/id/0b7f2a10-0006-4c1e-9a00-000000000006?source=api-prod"
+  ],
+  "cwe": {
+   "id": 434,
+   "name": "Unrestricted Upload of File with Dangerous Type",
+   "description": "fixture"
+  },
+  "cvss": {
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "score": 10.0,
+   "rating": "Critical"
+  },
+  "cve": "CVE-2021-24284",
+  "cve_link": "https://www.cve.org/CVERecord?id=CVE-2021-24284",
+  "researchers": [
+   "Example Researcher"
+  ],
+  "published": "2026-11-02 10:00:00",
+  "updated": "2026-11-03 10:00:00",
+  "copyrights": {
+   "message": "This record contains material that is subject to copyright",
+   "defiant": {
+    "notice": "Copyright 2012-2026 Defiant Inc.",
+    "license": "Defiant hereby grants you a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license ... (fixture excerpt)",
+    "license_url": "https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/"
+   }
+  }
+ },
+ "0b7f2a10-0007-4c1e-9a00-000000000007": {
+  "id": "0b7f2a10-0007-4c1e-9a00-000000000007",
+  "title": "Bricks <= 1.9.6 - Unauthenticated Remote Code Execution",
+  "software": [
+   {
+    "type": "theme",
+    "name": "Bricks",
+    "slug": "bricks",
+    "affected_versions": {
+     "* - 1.9.6": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "1.9.6",
+      "to_inclusive": true
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "1.9.6.1"
+    ],
+    "remediation": "Update to version 1.9.6.1, or a newer patched version"
+   }
+  ],
+  "informational": false,
+  "description": "Hand-written fixture record in the Wordfence Intelligence v3 production format.",
+  "references": [
+   "https://www.wordfence.com/threat-intel/vulnerabilities/id/0b7f2a10-0007-4c1e-9a00-000000000007?source=api-prod"
+  ],
+  "cwe": {
+   "id": 434,
+   "name": "Unrestricted Upload of File with Dangerous Type",
+   "description": "fixture"
+  },
+  "cvss": {
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "score": 10.0,
+   "rating": "Critical"
+  },
+  "cve": "CVE-2024-25600",
+  "cve_link": "https://www.cve.org/CVERecord?id=CVE-2024-25600",
+  "researchers": [
+   "Example Researcher"
+  ],
+  "published": "2026-11-02 10:00:00",
+  "updated": "2026-11-03 10:00:00",
+  "copyrights": {
+   "message": "This record contains material that is subject to copyright",
+   "defiant": {
+    "notice": "Copyright 2012-2026 Defiant Inc.",
+    "license": "Defiant hereby grants you a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license ... (fixture excerpt)",
+    "license_url": "https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/"
+   }
+  }
+ },
+ "0b7f2a10-0008-4c1e-9a00-000000000008": {
+  "id": "0b7f2a10-0008-4c1e-9a00-000000000008",
+  "title": "Example Theme - Informational: Abandoned",
+  "software": [
+   {
+    "type": "theme",
+    "name": "Example Theme",
+    "slug": "example-theme",
+    "affected_versions": {
+     "* - *": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "*",
+      "to_inclusive": true
+     }
+    },
+    "patched": false,
+    "patched_versions": [],
+    "remediation": "No known patch available."
+   }
+  ],
+  "informational": true,
+  "description": "Hand-written fixture record in the Wordfence Intelligence v3 production format.",
+  "references": [
+   "https://www.wordfence.com/threat-intel/vulnerabilities/id/0b7f2a10-0008-4c1e-9a00-000000000008?source=api-prod"
+  ],
+  "cwe": {
+   "id": 434,
+   "name": "Unrestricted Upload of File with Dangerous Type",
+   "description": "fixture"
+  },
+  "cvss": null,
+  "cve": null,
+  "cve_link": null,
+  "researchers": [
+   "Example Researcher"
+  ],
+  "published": "2026-11-02 10:00:00",
+  "updated": "2026-11-03 10:00:00",
+  "copyrights": {
+   "message": "This record contains material that is subject to copyright",
+   "defiant": {
+    "notice": "Copyright 2012-2026 Defiant Inc.",
+    "license": "Defiant hereby grants you a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license ... (fixture excerpt)",
+    "license_url": "https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/"
+   }
+  }
+ },
+ "0b7f2a10-0009-4c1e-9a00-000000000009": {
+  "id": "0b7f2a10-0009-4c1e-9a00-000000000009",
+  "title": "Other Plugin <= 9.9 - Not Installed Anywhere",
+  "software": [
+   {
+    "type": "plugin",
+    "name": "Other Plugin",
+    "slug": "other-plugin",
+    "affected_versions": {
+     "* - 9.9": {
+      "from_version": "*",
+      "from_inclusive": true,
+      "to_version": "9.9",
+      "to_inclusive": true
+     }
+    },
+    "patched": true,
+    "patched_versions": [
+     "10.0"
+    ],
+    "remediation": "Update to version 10.0, or a newer patched version"
+   }
+  ],
+  "informational": false,
+  "description": "Hand-written fixture record in the Wordfence Intelligence v3 production format.",
+  "references": [
+   "https://www.wordfence.com/threat-intel/vulnerabilities/id/0b7f2a10-0009-4c1e-9a00-000000000009?source=api-prod"
+  ],
+  "cwe": {
+   "id": 434,
+   "name": "Unrestricted Upload of File with Dangerous Type",
+   "description": "fixture"
+  },
+  "cvss": {
+   "vector": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H",
+   "score": 8.8,
+   "rating": "High"
+  },
+  "cve": "CVE-2026-90009",
+  "cve_link": "https://www.cve.org/CVERecord?id=CVE-2026-90009",
+  "researchers": [
+   "Example Researcher"
+  ],
+  "published": "2026-11-02 10:00:00",
+  "updated": "2026-11-03 10:00:00",
+  "copyrights": {
+   "message": "This record contains material that is subject to copyright",
+   "defiant": {
+    "notice": "Copyright 2012-2026 Defiant Inc.",
+    "license": "Defiant hereby grants you a perpetual, worldwide, non-exclusive, no-charge, royalty-free, irrevocable copyright license ... (fixture excerpt)",
+    "license_url": "https://www.wordfence.com/wordfence-intelligence-terms-and-conditions/"
+   }
+  }
+ }
+}

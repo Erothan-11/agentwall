@@ -1,0 +1,53 @@
+# Written by agentwall vpatch; changes here are overwritten.
+# 3 rule(s). Each rule's comment names what it covers and when it expires.
+# Traefik v3 dynamic configuration for the file provider. The routers take
+# priority over the application routers and answer 403 through an ipAllowList
+# that admits nobody. Set entryPoints to yours.
+
+http:
+  routers:
+    # bricks-render-element | covers www.example.com: bricks@1.9.6 | CVE-2024-25600 unauthenticated remote code execution through the render_element REST route | expires 2027-01-09T00:00:00Z
+    aw-vpatch-bricks-render-element-1:
+      rule: 'PathRegexp(`(?i)^/wp-json/bricks/v1/render_element$`)'
+      priority: 200999
+      entryPoints:
+        - 'websecure'
+      service: 'noop@internal'
+      middlewares:
+        - 'aw-vpatch-deny'
+      tls: {}
+    aw-vpatch-bricks-render-element-2:
+      rule: 'QueryRegexp(`rest_route`, `(?i)^/bricks/v1/render_element$`)'
+      priority: 200998
+      entryPoints:
+        - 'websecure'
+      service: 'noop@internal'
+      middlewares:
+        - 'aw-vpatch-deny'
+      tls: {}
+    # kaswara-upload-font-icon | covers www.example.com: kaswara@3.0.1 | CVE-2021-24284 unauthenticated arbitrary file upload through the uploadFontIcon AJAX action; no fixed version | expires 2027-01-09T00:00:00Z
+    # body parameters (action) are not visible here: only the query string form is denied; use the ModSecurity/Coraza rule for the body
+    aw-vpatch-kaswara-upload-font-icon-3:
+      rule: 'PathRegexp(`(?i)^/wp-admin/admin-ajax\.php$`) && Method(`POST`) && QueryRegexp(`action`, `(?i)^uploadFontIcon$`)'
+      priority: 200997
+      entryPoints:
+        - 'websecure'
+      service: 'noop@internal'
+      middlewares:
+        - 'aw-vpatch-deny'
+      tls: {}
+    # wp-file-manager-connector | covers www.example.com: wp-file-manager@6.0 | CVE-2020-25213 unauthenticated file upload through the elFinder example connector | expires 2027-01-09T00:00:00Z
+    aw-vpatch-wp-file-manager-connector-4:
+      rule: 'PathRegexp(`(?i)^/wp-content/plugins/wp-file-manager/lib/php/connector\.minimal\.php$`)'
+      priority: 200996
+      entryPoints:
+        - 'websecure'
+      service: 'noop@internal'
+      middlewares:
+        - 'aw-vpatch-deny'
+      tls: {}
+  middlewares:
+    aw-vpatch-deny:
+      ipAllowList:
+        sourceRange:
+          - '255.255.255.255/32'

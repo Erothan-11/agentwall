@@ -1,6 +1,7 @@
 # Copyright (c) 2026 Fran Rudes (@Erothan-11)
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Command line interface: agentwall detect | update-ranges | signatures | policy | traps | canary | respond."""
+"""Command line interface: agentwall detect | update-ranges | signatures | policy | traps | canary | respond |
+exposure | vpatch."""
 
 import argparse
 import os
@@ -9,8 +10,10 @@ import sys
 from . import __version__
 from . import behaviour, logparse, policycli, report, signatures, verify
 from .canary import cli as canarycli
+from .exposure import cli as exposurecli
 from .respond import cli as respondcli
 from .traps import cli as trapcli
+from .vpatch import cli as vpatchcli
 from .report import C
 
 EXIT_OK, EXIT_ALERT, EXIT_ERROR = 0, 1, 2
@@ -75,6 +78,8 @@ def build_parser():
     p.traps_parser = trapcli.add_parser(sub)
     p.canary_parser = canarycli.add_parser(sub)
     p.respond_parser = respondcli.add_parser(sub)
+    p.exposure_parser = exposurecli.add_parser(sub)
+    p.vpatch_parser = vpatchcli.add_parser(sub)
     return p
 
 
@@ -185,6 +190,10 @@ def main(argv=None):
             return canarycli.run(args, parser.canary_parser)
         if args.command == "respond":
             return respondcli.run(args, parser.respond_parser)
+        if args.command == "exposure":
+            return exposurecli.run(args, parser.exposure_parser)
+        if args.command == "vpatch":
+            return vpatchcli.run(args, parser.vpatch_parser)
         return cmd_signatures(args)
     except (OSError, ValueError) as e:
         _err(e)
