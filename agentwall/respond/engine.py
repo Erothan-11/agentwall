@@ -20,6 +20,8 @@ Next to the score, each client collects signals with their evidence:
   bait        requested several bait paths (/.env, /.git/config ...)
   spoofed     claims a bot identity its address does not prove
   policy      requests denied or rate limited by explicit policy rules
+  guard       a guard finding about many accounts or payments from this address
+  guard-net   the same for its /24 or /48 (network subjects only)
 
 Memory is bounded: clients and networks live in LRU tables with a maximum
 size, and each window keeps at most max_window_requests requests.
@@ -559,6 +561,8 @@ class Engine:
         etype = ev.get("type")
         client = ev.get("client")
         out = []
+        if ev.get("source") == "guard":
+            return self._guard(ev, t)
         if not client or "/" in str(client):
             return out              # anonymised to a network: nothing to act on
         if ev.get("source") == "canary":
@@ -599,6 +603,47 @@ class Engine:
                                              high=False, ts=t, refs=[ref])
                 out.append(c)
         return out
+
+    def _guard(self, ev, t):
+        """A guard finding (phase 6): signal 'guard' on the address, 'guard-net' on the network.
+
+        Only findings guard marks actionable count: patterns over many
+        accounts or payments, from a client that never proved credentials.
+        Findings about one account, a session or an email domain carry no
+        client and are ignored here; the WordPress bridge handles them with
+        a delay or a second factor.
+        """
+        evd = ev.get("evidence") or {}
+        client = ev.get("client")
+        if not client or not evd.get("actionable") or evd.get("authenticated") or \
+                not str(ev.get("type", "")).startswith("guard-"):
+            self.counts["guard_ignored"] += 1
+            return []
+        self.counts["guard"] += 1
+        kind = evd.get("kind") or ev["type"][6:]
+        reasons = "; ".join((evd.get("reasons") or [])[:2])
+        ref = "%s guard %s" % (ev.get("ts"), ev.get("type"))
+        points = max(0, min(100, int(ev.get("score") or 0)))
+        high = bool(evd.get("high"))
+        if "/" in str(client):
+            try:
+                net = str(ipaddress.ip_network(client, strict=False))
+            except ValueError:
+                return []
+            s = self.networks.get_or_create(net, lambda: Subject(net, is_net=True))
+            s.last_seen = max(s.last_seen, t)
+            s.signals["guard-net"] = Signal("guard-net", points, "guard %s %d: %s" % (kind, points, reasons),
+                                            high=high, ts=t, refs=[ref])
+            return [s]
+        try:
+            client = str(ipaddress.ip_address(client))
+        except ValueError:
+            return []
+        c = self.clients.get_or_create(client, lambda: Subject(client))
+        c.last_seen = max(c.last_seen, t)
+        c.signals["guard"] = Signal("guard", points, "guard %s %d: %s" % (kind, points, reasons),
+                                    high=high, ts=t, refs=[ref])
+        return [c]
 
     def _classify(self, c, t, ref):
         evs = sorted(c.trap_events, key=lambda e: e["_t"])

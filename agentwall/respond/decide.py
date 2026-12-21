@@ -171,7 +171,7 @@ class Decider:
                 continue
             if r.min_points is not None and total < r.min_points:
                 continue
-            if subject.is_net and "net-score" not in (r.signals | r.require):
+            if subject.is_net and not ({"net-score", "guard-net"} & (r.signals | r.require)):
                 continue
             return r
         return None

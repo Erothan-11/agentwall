@@ -18,7 +18,8 @@ from ..dconfig import STATE_DIR
 MODES = ("report-only", "enforce")
 ACTIONS = ("ban", "limit", "challenge", "alert")
 SCOPES = ("client", "network")
-SIGNALS = ("canary", "shibboleth", "trap", "score", "net-score", "bait", "spoofed", "policy", "manual")
+SIGNALS = ("canary", "shibboleth", "trap", "score", "net-score", "bait", "spoofed", "policy", "manual",
+           "guard", "guard-net")
 BACKENDS = ("nftables", "ipset", "fail2ban", "crowdsec", "nginx", "wordpress", "cloudflare", "webhook")
 
 KNOWN = {
@@ -360,6 +361,9 @@ def default_rules():
         ("automation", {"signals": {"score"}, "min_score": 85, "ttl": 3600}),
         ("spoofed", {"require": {"spoofed"}, "ttl": 3600}),
         ("limit", {"signals": {"score"}, "min_score": 60, "action": "limit", "ttl": 1800}),
+        # guard findings about many accounts or payments (never one account)
+        ("guard-network", {"signals": {"guard-net"}, "scope": "network", "min_points": 80, "ttl": 3600}),
+        ("guard", {"signals": {"guard"}, "ttl": 3600}),
     ]
     out = []
     for name, d in specs:

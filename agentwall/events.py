@@ -51,6 +51,15 @@ SIGNALS = {
     "challenge-failed": "challenge", "canary-http": "canary", "canary-dns": "canary",
     "canary-tcp": "canary", "mcp-call": "canary", "exposure-finding": "exposure", "vpatch-match": "vpatch",
 }
+# guard (phase 6): findings carry their own score. guard-<kind> for an
+# address has the address in 'client', for a network the /24 or /48 (signal
+# guard-net); account, session and domain findings carry only the HMAC in
+# 'account', 'session' or 'domain' and no client. The WordPress bridge
+# writes its raw observations with source "wp-guard" (docs/guard.md).
+GUARD_KINDS = ("stuffing", "spraying", "login-failures", "brute-force", "account-attack", "xmlrpc-stuffing",
+               "card-testing", "coupon-guessing", "signup-abuse", "signup-burst", "reset-flood", "takeover-risk")
+SCORES.update({"guard-" + k: 0 for k in GUARD_KINDS})
+SIGNALS.update({"guard-" + k: "guard" for k in GUARD_KINDS})
 MAX_FIELD = 1024
 
 
