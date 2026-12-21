@@ -524,6 +524,7 @@ class OSVFeed(unittest.TestCase):
     def test_api_mode_pages_and_cache(self):
         o = osv.OSV("api", self.base)
         n = o.update(self.store, self.comps())
+        self.assertLess(self.store.age_days("osv"), 1)
         self.assertGreaterEqual(n, 4)
         self.assertEqual(len(self.srv.batches), 2)                 # second call follows next_page_token
         self.assertEqual(self.srv.batches[1]["queries"][0]["page_token"], "page2")
@@ -579,6 +580,7 @@ class OSVFeed(unittest.TestCase):
         self.assertIn("[OK]   osv", out)
         code, out, err = run("check")
         self.assertEqual(code, 1, err)
+        self.assertNotIn("not in the cache", err)
         self.assertIn("examplessl (Debian:12)", out)
         self.assertIn("example-lib (npm)", out)
         self.assertIn("confluence (app)", out)

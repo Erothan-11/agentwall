@@ -390,7 +390,7 @@ class OSV:
         self._save_json(store, self.queried_file, {k: now for k, _q in queries})
         n = self._write_index(store, rows)
         store.record(self.name, file=self.index_file, url=self.api, records=n, mode="api", queries=len(queries),
-                     fetched=fetched)
+                     downloaded=fetched)
         return n
 
     def _update_zip(self, store, pkgs, downloader, timeout):
