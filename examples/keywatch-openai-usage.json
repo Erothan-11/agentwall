@@ -1,0 +1,569 @@
+[
+ {
+  "object": "page",
+  "data": [
+   {
+    "object": "bucket",
+    "start_time": 1796428800,
+    "end_time": 1796515200,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 120000,
+      "output_tokens": 30000,
+      "num_model_requests": 400,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796515200,
+    "end_time": 1796601600,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 121000,
+      "output_tokens": 30500,
+      "num_model_requests": 401,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796601600,
+    "end_time": 1796688000,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 122000,
+      "output_tokens": 31000,
+      "num_model_requests": 402,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796688000,
+    "end_time": 1796774400,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 123000,
+      "output_tokens": 30000,
+      "num_model_requests": 403,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796774400,
+    "end_time": 1796860800,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 124000,
+      "output_tokens": 30500,
+      "num_model_requests": 404,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796860800,
+    "end_time": 1796947200,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 120000,
+      "output_tokens": 31000,
+      "num_model_requests": 405,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796947200,
+    "end_time": 1797033600,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 121000,
+      "output_tokens": 30000,
+      "num_model_requests": 406,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797033600,
+    "end_time": 1797120000,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 122000,
+      "output_tokens": 30500,
+      "num_model_requests": 407,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797120000,
+    "end_time": 1797206400,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 123000,
+      "output_tokens": 31000,
+      "num_model_requests": 408,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797206400,
+    "end_time": 1797292800,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 124000,
+      "output_tokens": 30000,
+      "num_model_requests": 409,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797292800,
+    "end_time": 1797379200,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 120000,
+      "output_tokens": 30500,
+      "num_model_requests": 410,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797379200,
+    "end_time": 1797465600,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 121000,
+      "output_tokens": 31000,
+      "num_model_requests": 411,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797465600,
+    "end_time": 1797552000,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 122000,
+      "output_tokens": 30000,
+      "num_model_requests": 412,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797552000,
+    "end_time": 1797638400,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 123000,
+      "output_tokens": 30500,
+      "num_model_requests": 413,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797638400,
+    "end_time": 1797724800,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 124000,
+      "output_tokens": 31000,
+      "num_model_requests": 414,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797724800,
+    "end_time": 1797811200,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 120000,
+      "output_tokens": 30000,
+      "num_model_requests": 415,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797811200,
+    "end_time": 1797897600,
+    "results": [
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 121000,
+      "output_tokens": 30500,
+      "num_model_requests": 416,
+      "project_id": "proj_example",
+      "api_key_id": "key_example01",
+      "model": "gpt-example-mini"
+     },
+     {
+      "object": "organization.usage.completions.result",
+      "input_tokens": 2400000,
+      "output_tokens": 800000,
+      "num_model_requests": 9000,
+      "project_id": "proj_example",
+      "api_key_id": "key_example99",
+      "model": "gpt-example-large"
+     }
+    ]
+   }
+  ],
+  "has_more": false,
+  "next_page": null
+ },
+ {
+  "object": "page",
+  "data": [
+   {
+    "object": "bucket",
+    "start_time": 1796428800,
+    "end_time": 1796515200,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.0,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796515200,
+    "end_time": 1796601600,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.1,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796601600,
+    "end_time": 1796688000,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.2,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796688000,
+    "end_time": 1796774400,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.3,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796774400,
+    "end_time": 1796860800,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.0,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796860800,
+    "end_time": 1796947200,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.1,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1796947200,
+    "end_time": 1797033600,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.2,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797033600,
+    "end_time": 1797120000,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.3,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797120000,
+    "end_time": 1797206400,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.0,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797206400,
+    "end_time": 1797292800,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.1,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797292800,
+    "end_time": 1797379200,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.2,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797379200,
+    "end_time": 1797465600,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.3,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797465600,
+    "end_time": 1797552000,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.0,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797552000,
+    "end_time": 1797638400,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.1,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797638400,
+    "end_time": 1797724800,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.2,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797724800,
+    "end_time": 1797811200,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 2.3,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   },
+   {
+    "object": "bucket",
+    "start_time": 1797811200,
+    "end_time": 1797897600,
+    "results": [
+     {
+      "object": "organization.costs.result",
+      "amount": {
+       "value": 48.5,
+       "currency": "usd"
+      },
+      "line_item": null,
+      "project_id": "proj_example"
+     }
+    ]
+   }
+  ],
+  "has_more": false,
+  "next_page": null
+ }
+]
