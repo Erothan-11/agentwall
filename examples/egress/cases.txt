@@ -1,0 +1,38 @@
+# agentwall egress test cases for examples/egress.ini
+#   agentwall egress test --policy examples/egress.ini examples/egress/cases.txt
+#
+# expect URL [profile=NAME] [ip=ADDR,ADDR] [method=M]
+#   expect: allow, deny (any refusal) or ssrf (a metadata address or a name
+#   that resolves into a denied range). ip= stands in for the DNS answer.
+
+allow https://api.example.com/v1/models
+allow https://pkg.example.org/simple/agentwall/
+allow https://example.org/
+allow https://a.b.cdn.example.net/lib.js
+deny  https://cdn.example.net/              # *. means subdomains only
+allow https://git.example.com:22443/repo.git
+deny  https://git.example.com/repo.git      # that host only on 22443
+deny  https://uploads.example.org/          # deny_hosts wins
+deny  http://api.example.com/v1/models      # coder: https only
+deny  https://api.example.com:8443/
+deny  https://api.example.com.attacker.example.net/
+deny  https://user:pass@api.example.com/
+
+# SSRF and rebinding
+ssrf  http://169.254.169.254/latest/meta-data/ profile=research
+ssrf  https://metadata.google.internal/computeMetadata/v1/
+ssrf  https://[fd00:ec2::254]/latest/api/token
+ssrf  https://100.100.100.200/latest/meta-data/
+ssrf  https://2852039166/                    # 169.254.169.254 written as one number
+ssrf  https://api.example.com/ ip=203.0.113.10,169.254.169.254
+ssrf  https://api.example.com/ ip=10.0.0.7
+ssrf  https://api.example.com/ ip=::ffff:127.0.0.1
+allow https://api.example.com/ ip=203.0.113.10,2001:db8::10
+deny  https://127.0.0.1:8080/
+
+# research profile
+allow http://docs.example.org/guide profile=research method=GET
+deny  http://docs.example.org/guide profile=research method=POST
+allow https://10.0.5.20/search?q=x profile=research
+deny  https://10.0.5.21/search profile=research
+allow https://search.example.com:8443/ profile=research ip=10.0.5.20

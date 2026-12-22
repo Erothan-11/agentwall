@@ -7,7 +7,7 @@ same fields, so one reader handles them all:
 
     ts        ISO 8601 UTC time with milliseconds
     source    "traps", "canary", "exposure", "vpatch", "guard", "host", "backup",
-              "mcp-audit", "keywatch", "netwatch" or "decoys"
+              "mcp-audit", "keywatch", "netwatch", "decoys" or "egress"
     type      what happened: trap, maze, ack, asset, form, challenge-issued,
               challenge-passed, challenge-failed, tarpit, canary-http,
               canary-dns, canary-tcp, mcp-call; exposure-finding (a file or
@@ -110,6 +110,14 @@ SCORES.update({"decoy-" + k: 80 for k in DECOY_KINDS})
 SIGNALS.update({"decoy-" + k: "decoy" for k in DECOY_KINDS})
 SCORES["decoy-ack"] = 90
 SIGNALS["decoy-ack"] = "shibboleth"
+# egress (phase 10): one record per request through the egress proxy, source
+# "egress", the agent's address in 'client', the destination in 'host',
+# profile, decision, reason and byte counts in evidence. egress-ssrf: a
+# metadata address, or a name that resolved into a denied range
+# (docs/egress.md). About your own agents, so score 0.
+EGRESS_KINDS = ("allow", "deny", "ssrf")
+SCORES.update({"egress-" + k: 0 for k in EGRESS_KINDS})
+SIGNALS.update({"egress-" + k: "egress" for k in EGRESS_KINDS})
 MAX_FIELD = 1024
 
 

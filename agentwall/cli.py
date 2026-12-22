@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Fran Rudes (@Erothan-11)
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Command line interface: agentwall detect | update-ranges | signatures | policy | traps | canary | respond |
-exposure | vpatch | guard | host | backup | mcp-audit | keywatch | netwatch | decoys."""
+exposure | vpatch | guard | host | backup | mcp-audit | keywatch | netwatch | decoys | egress | untrusted."""
 
 import argparse
 import os
@@ -12,6 +12,7 @@ from . import behaviour, logparse, policycli, report, signatures, verify
 from .backup import cli as backupcli
 from .canary import cli as canarycli
 from .decoys import cli as decoyscli
+from .egress import cli as egresscli
 from .exposure import cli as exposurecli
 from .guard import cli as guardcli
 from .host import cli as hostcli
@@ -20,6 +21,7 @@ from .keywatch import cli as keywatchcli
 from .netwatch import cli as netwatchcli
 from .respond import cli as respondcli
 from .traps import cli as trapcli
+from .untrusted import cli as untrustedcli
 from .vpatch import cli as vpatchcli
 from .report import C
 
@@ -94,6 +96,8 @@ def build_parser():
     p.keywatch_parser = keywatchcli.add_parser(sub)
     p.netwatch_parser = netwatchcli.add_parser(sub)
     p.decoys_parser = decoyscli.add_parser(sub)
+    p.egress_parser = egresscli.add_parser(sub)
+    p.untrusted_parser = untrustedcli.add_parser(sub)
     return p
 
 
@@ -222,6 +226,10 @@ def main(argv=None):
             return netwatchcli.run(args, parser.netwatch_parser)
         if args.command == "decoys":
             return decoyscli.run(args, parser.decoys_parser)
+        if args.command == "egress":
+            return egresscli.run(args, parser.egress_parser)
+        if args.command == "untrusted":
+            return untrustedcli.run(args, parser.untrusted_parser)
         return cmd_signatures(args)
     except (OSError, ValueError) as e:
         _err(e)
