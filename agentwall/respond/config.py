@@ -19,7 +19,7 @@ MODES = ("report-only", "enforce")
 ACTIONS = ("ban", "limit", "challenge", "alert")
 SCOPES = ("client", "network")
 SIGNALS = ("canary", "shibboleth", "trap", "score", "net-score", "bait", "spoofed", "policy", "manual",
-           "guard", "guard-net")
+           "guard", "guard-net", "decoy")
 BACKENDS = ("nftables", "ipset", "fail2ban", "crowdsec", "nginx", "wordpress", "cloudflare", "webhook")
 
 KNOWN = {
@@ -255,7 +255,7 @@ class Config:
         if not self.allow_wide and (self.max_prefix_v4 < 24 or self.max_prefix_v6 < 48):
             raise ValueError("[safety] networks wider than /24 (IPv4) or /48 (IPv6) need allow_wide = yes")
         self.min_signals = max(1, self.int("safety", "min_signals", 2))
-        self.high_confidence = set(self.list("safety", "high_confidence", "canary shibboleth trap"))
+        self.high_confidence = set(self.list("safety", "high_confidence", "canary shibboleth trap decoy"))
         for s in self.high_confidence:
             if s not in SIGNALS:
                 raise ValueError("[safety] high_confidence: unknown signal %r" % s)
@@ -364,6 +364,8 @@ def default_rules():
         # guard findings about many accounts or payments (never one account)
         ("guard-network", {"signals": {"guard-net"}, "scope": "network", "min_points": 80, "ttl": 3600}),
         ("guard", {"signals": {"guard"}, "ttl": 3600}),
+        # a decoy service was used (login attempt, MCP tool call, Modbus write ...)
+        ("decoy", {"signals": {"decoy"}, "ttl": 21600}),
     ]
     out = []
     for name, d in specs:

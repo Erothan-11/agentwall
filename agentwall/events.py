@@ -7,7 +7,7 @@ same fields, so one reader handles them all:
 
     ts        ISO 8601 UTC time with milliseconds
     source    "traps", "canary", "exposure", "vpatch", "guard", "host", "backup",
-              "mcp-audit" or "keywatch"
+              "mcp-audit", "keywatch" or "decoys"
     type      what happened: trap, maze, ack, asset, form, challenge-issued,
               challenge-passed, challenge-failed, tarpit, canary-http,
               canary-dns, canary-tcp, mcp-call; exposure-finding (a file or
@@ -87,6 +87,16 @@ SIGNALS.update({k: "mcp-audit" for k in MCP_AUDIT_KINDS})
 KEYWATCH_KINDS = ("leak", "key-in-log", "spend", "spike", "tokens", "retired-key", "new-key", "new-model", "odd-hours")
 SCORES.update({"keywatch-" + k: 0 for k in KEYWATCH_KINDS})
 SIGNALS.update({"keywatch-" + k: "keywatch" for k in KEYWATCH_KINDS})
+# decoys (phase 9): a client talked to a decoy service. One event per
+# request (http, mcp) or per connection (ssh, smb, modbus), with the decoy
+# name in 'decoy', its own score and evidence.high for the interactions that
+# alone justify action (a login attempt, a tool call, a Modbus write).
+# decoy-ack: the client followed a decoy's agent notice (docs/decoys.md).
+DECOY_KINDS = ("ssh", "http", "mcp", "smb", "modbus")
+SCORES.update({"decoy-" + k: 80 for k in DECOY_KINDS})
+SIGNALS.update({"decoy-" + k: "decoy" for k in DECOY_KINDS})
+SCORES["decoy-ack"] = 90
+SIGNALS["decoy-ack"] = "shibboleth"
 MAX_FIELD = 1024
 
 

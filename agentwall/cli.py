@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Fran Rudes (@Erothan-11)
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Command line interface: agentwall detect | update-ranges | signatures | policy | traps | canary | respond |
-exposure | vpatch | guard | host | backup | mcp-audit | keywatch."""
+exposure | vpatch | guard | host | backup | mcp-audit | keywatch | decoys."""
 
 import argparse
 import os
@@ -11,6 +11,7 @@ from . import __version__
 from . import behaviour, logparse, policycli, report, signatures, verify
 from .backup import cli as backupcli
 from .canary import cli as canarycli
+from .decoys import cli as decoyscli
 from .exposure import cli as exposurecli
 from .guard import cli as guardcli
 from .host import cli as hostcli
@@ -90,6 +91,7 @@ def build_parser():
     p.backup_parser = backupcli.add_parser(sub)
     p.mcp_audit_parser = mcpauditcli.add_parser(sub)
     p.keywatch_parser = keywatchcli.add_parser(sub)
+    p.decoys_parser = decoyscli.add_parser(sub)
     return p
 
 
@@ -214,6 +216,8 @@ def main(argv=None):
             return mcpauditcli.run(args, parser.mcp_audit_parser)
         if args.command == "keywatch":
             return keywatchcli.run(args, parser.keywatch_parser)
+        if args.command == "decoys":
+            return decoyscli.run(args, parser.decoys_parser)
         return cmd_signatures(args)
     except (OSError, ValueError) as e:
         _err(e)
