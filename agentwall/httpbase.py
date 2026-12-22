@@ -187,6 +187,7 @@ class Handler(BaseHTTPRequestHandler):
         """The request body, or None after answering 411/413 for a bad one."""
         if self.headers.get("Transfer-Encoding"):
             self.send_plain(411, "Length Required\n")
+            self._discard_input()
             return None
         cl = self.headers.get("Content-Length")
         if not cl:
@@ -195,9 +196,11 @@ class Handler(BaseHTTPRequestHandler):
             n = int(cl)
         except ValueError:
             self.send_plain(400, "Bad Request\n")
+            self._discard_input()
             return None
         if n < 0 or n > self.server.limits.max_body:
             self.send_plain(413, "Request Entity Too Large\n")
+            self._discard_input()
             return None
         data = b""
         while len(data) < n:
@@ -206,6 +209,25 @@ class Handler(BaseHTTPRequestHandler):
                 break
             data += chunk
         return data
+
+    def _discard_input(self, limit=65536, seconds=0.5):
+        """After refusing a body, read and drop what the client is still
+        sending (bounded in bytes and time) before the connection closes.
+        Closing a socket with unread data makes the stack send a reset, and
+        the client can lose the error response it was about to read."""
+        self.close_connection = True
+        try:
+            self.wfile.flush()
+            self.connection.shutdown(socket.SHUT_WR)
+            self.connection.settimeout(seconds)
+            left = limit
+            while left > 0:
+                chunk = self.connection.recv(min(8192, left))
+                if not chunk:
+                    break
+                left -= len(chunk)
+        except (OSError, ValueError):
+            pass
 
     def send_bytes(self, status, body, ctype, headers=None, head_only=None):
         if head_only is None:

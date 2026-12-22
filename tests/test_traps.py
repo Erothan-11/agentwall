@@ -341,6 +341,24 @@ class Server(unittest.TestCase):
         time.sleep(0.3)
         self.assertEqual(get(self.svc, "/.env")[0], 200)
 
+    def test_refused_body_still_gets_answer(self):
+        # A body over max_body is refused with 413. The body may arrive after
+        # the server has answered (http.client sends headers and body apart):
+        # the client must still read the 413, not a connection reset.
+        for _ in range(2):
+            s = socket.create_connection(("127.0.0.1", self.svc.http.port), timeout=5)
+            body = b"c=" + b"x" * 60000
+            s.sendall(b"POST /_archive/challenge/verify HTTP/1.1\r\nHost: x\r\nContent-Length: %d\r\n\r\n"
+                      % len(body))
+            time.sleep(0.1)
+            try:
+                s.sendall(body)
+            except OSError:
+                pass
+            time.sleep(0.2)
+            self.assertIn(b" 413 ", s.recv(200))
+            s.close()
+
     def test_forwarded_for(self):
         get(self.svc, "/.git/config", headers={"X-Forwarded-For": "203.0.113.9, 198.51.100.7"})
         e = [x for x in read_events(self.path) if x.get("path") == "/.git/config"][-1]
