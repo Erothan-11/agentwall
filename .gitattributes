@@ -1,3 +1,7 @@
 # Generated golden files are compared byte for byte.
 tests/golden/** text eol=lf
 *.sh text eol=lf
+# netwatch samples: compared byte for byte, two of them binary.
+examples/netwatch/** text eol=lf
+examples/netwatch/*.bin binary
+examples/netwatch/*.pcap binary

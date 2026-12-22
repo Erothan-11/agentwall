@@ -7,7 +7,7 @@ same fields, so one reader handles them all:
 
     ts        ISO 8601 UTC time with milliseconds
     source    "traps", "canary", "exposure", "vpatch", "guard", "host", "backup",
-              "mcp-audit" or "keywatch"
+              "mcp-audit", "keywatch" or "netwatch"
     type      what happened: trap, maze, ack, asset, form, challenge-issued,
               challenge-passed, challenge-failed, tarpit, canary-http,
               canary-dns, canary-tcp, mcp-call; exposure-finding (a file or
@@ -87,6 +87,19 @@ SIGNALS.update({k: "mcp-audit" for k in MCP_AUDIT_KINDS})
 KEYWATCH_KINDS = ("leak", "key-in-log", "spend", "spike", "tokens", "retired-key", "new-key", "new-model", "odd-hours")
 SCORES.update({"keywatch-" + k: 0 for k in KEYWATCH_KINDS})
 SIGNALS.update({"keywatch-" + k: "keywatch" for k in KEYWATCH_KINDS})
+# netwatch (phase 9): scans, sweeps, lateral movement and reaches into OT
+# zones seen in firewall and flow logs (netwatch-<kind>, signal netwatch),
+# and Cowrie/OpenCanary interactions (honeypot-<service>, honeypot-agent,
+# signal honeypot). Source "netwatch", the scanning address in 'client',
+# their own score; evidence.actionable says whether respond may act
+# (docs/netwatch.md).
+NETWATCH_KINDS = ("hscan", "vscan", "block", "slow", "sweep", "lateral", "ot")
+HONEYPOT_KINDS = ("ssh", "telnet", "http", "https", "ftp", "smb", "mysql", "mssql", "rdp", "vnc", "snmp", "sip",
+                  "redis", "git", "tftp", "ntp", "mongodb", "llmnr", "tcp", "httpproxy", "portscan", "other", "agent")
+SCORES.update({"netwatch-" + k: 0 for k in NETWATCH_KINDS})
+SIGNALS.update({"netwatch-" + k: "netwatch" for k in NETWATCH_KINDS})
+SCORES.update({"honeypot-" + k: 0 for k in HONEYPOT_KINDS})
+SIGNALS.update({"honeypot-" + k: "honeypot" for k in HONEYPOT_KINDS})
 MAX_FIELD = 1024
 
 

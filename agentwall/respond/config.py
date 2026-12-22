@@ -19,7 +19,7 @@ MODES = ("report-only", "enforce")
 ACTIONS = ("ban", "limit", "challenge", "alert")
 SCOPES = ("client", "network")
 SIGNALS = ("canary", "shibboleth", "trap", "score", "net-score", "bait", "spoofed", "policy", "manual",
-           "guard", "guard-net")
+           "guard", "guard-net", "netwatch", "honeypot")
 BACKENDS = ("nftables", "ipset", "fail2ban", "crowdsec", "nginx", "wordpress", "cloudflare", "webhook")
 
 KNOWN = {

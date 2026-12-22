@@ -44,6 +44,8 @@ canary.jsonl ┘  (tail -F)         └─ phase 2 policy per request           
 | `net-score` | the same for a network of unlabelled clients (distributed scrapers) | no |
 | `guard` | an actionable `guard` finding for the address (stuffing, card testing ...), see [guard.md](guard.md#with-respond) | when the finding is high and `guard` is added to `high_confidence` |
 | `guard-net` | the same for a /24 or /48 | when the finding is high and `guard-net` is added to `high_confidence` |
+| `netwatch` | a scan or sweep from the address that `netwatch` marked actionable (off by default, never for OT), see [netwatch.md](netwatch.md#acting-on-internal-sources) | when the finding is high and `netwatch` is added to `high_confidence` |
+| `honeypot` | the same for a Cowrie or OpenCanary interaction | when the finding is high and `honeypot` is added to `high_confidence` |
 | `bait` | `bait_min_paths` distinct bait paths (`/.env`, `/.git/config` ...) in the window | no |
 | `spoofed` | the client claims a bot identity from an address outside that operator's ranges | no |
 | `policy` | at least `policy_min_denied` requests were denied or rate limited by explicit policy rules | no |

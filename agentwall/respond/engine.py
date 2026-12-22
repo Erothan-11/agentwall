@@ -22,6 +22,8 @@ Next to the score, each client collects signals with their evidence:
   policy      requests denied or rate limited by explicit policy rules
   guard       a guard finding about many accounts or payments from this address
   guard-net   the same for its /24 or /48 (network subjects only)
+  netwatch    a scan or sweep from this address that netwatch marked actionable
+  honeypot    the same for a Cowrie or OpenCanary interaction
 
 Memory is bounded: clients and networks live in LRU tables with a maximum
 size, and each window keeps at most max_window_requests requests.
@@ -563,6 +565,8 @@ class Engine:
         out = []
         if ev.get("source") == "guard":
             return self._guard(ev, t)
+        if ev.get("source") == "netwatch":
+            return self._netwatch(ev, t)
         if not client or "/" in str(client):
             return out              # anonymised to a network: nothing to act on
         if ev.get("source") == "canary":
@@ -643,6 +647,33 @@ class Engine:
         c.last_seen = max(c.last_seen, t)
         c.signals["guard"] = Signal("guard", points, "guard %s %d: %s" % (kind, points, reasons),
                                     high=high, ts=t, refs=[ref])
+        return [c]
+
+    def _netwatch(self, ev, t):
+        """A netwatch finding (phase 9): signal 'netwatch' or 'honeypot' on the address.
+
+        Only findings netwatch marked actionable count ([respond] signal = yes
+        in netwatch.ini, never for OT zones). The private range rail below
+        still applies: internal addresses need [safety] allow_private.
+        """
+        evd = ev.get("evidence") or {}
+        client = ev.get("client")
+        if not client or "/" in str(client) or not evd.get("actionable"):
+            self.counts["netwatch_ignored"] += 1
+            return []
+        try:
+            client = str(ipaddress.ip_address(client))
+        except ValueError:
+            return []
+        self.counts["netwatch"] += 1
+        name = "honeypot" if str(ev.get("type", "")).startswith("honeypot-") else "netwatch"
+        points = max(0, min(100, int(ev.get("score") or 0)))
+        detail = "%s %d: %s" % (ev.get("type"), points, "; ".join(s.get("detail", "") for s in
+                                                               (evd.get("signals") or [])[:2]))
+        c = self.clients.get_or_create(client, lambda: Subject(client))
+        c.last_seen = max(c.last_seen, t)
+        c.signals[name] = Signal(name, points, detail[:300], high=bool(evd.get("high")), ts=t,
+                                 refs=["%s netwatch %s" % (ev.get("ts"), ev.get("type"))])
         return [c]
 
     def _classify(self, c, t, ref):
