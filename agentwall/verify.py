@@ -318,6 +318,10 @@ class Verifier:
             key = (ip_s, sig.name)
             if key in out:
                 continue
+            if getattr(sig, "forged", False):
+                out[key] = (SPOOFED, "%s is a robots.txt token only; the operator never sends it "
+                                     "as a User-Agent" % sig.name)
+                continue
             if not sig.verify:
                 out[key] = (UNVERIFIABLE, "operator publishes no way to verify")
                 continue

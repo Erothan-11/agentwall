@@ -21,7 +21,7 @@ class SignatureError(ValueError):
 
 class Signature:
     def __init__(self, name, operator, product, purpose, ai, ua_regex, verify,
-                 ranges, rdns, docs, robots_token=False, tokens=None):
+                 ranges, rdns, docs, robots_token=False, tokens=None, generic=False, forged=False):
         self.name = name
         self.operator = operator
         self.product = product
@@ -35,6 +35,8 @@ class Signature:
         self.docs = docs
         self.robots_token = robots_token
         self.tokens = tokens or [name]  # robots.txt product tokens
+        self.generic = generic          # catch-all: no product token, never a robots.txt group
+        self.forged = forged            # robots.txt token only: any User-Agent carrying it is forged
 
     @property
     def is_library(self):
@@ -44,7 +46,8 @@ class Signature:
         return {"name": self.name, "operator": self.operator, "product": self.product,
                 "purpose": self.purpose, "ai": self.ai, "verify": list(self.verify),
                 "ranges": self.ranges, "rdns": self.rdns, "docs": self.docs,
-                "robots_token": self.robots_token, "tokens": self.tokens}
+                "robots_token": self.robots_token, "tokens": self.tokens, "generic": self.generic,
+                "forged": self.forged}
 
     def __repr__(self):
         return "Signature(%s)" % self.name
@@ -83,6 +86,11 @@ def load(path=None):
         ua_regex = s.get("ua_regex", "").strip()
         if not ua_regex and not robots_token:
             raise SignatureError("%s: ua_regex is required" % where)
+        # A name that only exists as a robots.txt token is never sent by the
+        # operator: a User-Agent that carries it was written by someone else.
+        forged = robots_token and not ua_regex
+        if forged:
+            ua_regex = r"\b%s\b" % re.escape(name)
         verify = tuple(m for m in _list(s.get("verify", "none")) if m != "none")
         for m in verify:
             if m not in VERIFY_METHODS:
@@ -97,7 +105,8 @@ def load(path=None):
             sig = Signature(name, s.get("operator", name).strip(), s.get("product", name).strip(),
                             purpose, _bool(s.get("ai"), purpose != "scraper-library"),
                             ua_regex, verify, ranges, rdns, s.get("docs", "").strip(),
-                            robots_token, _list(s.get("robots_tokens")) or None)
+                            robots_token, _list(s.get("robots_tokens")) or None,
+                            _bool(s.get("generic")), forged)
         except re.error as e:
             raise SignatureError("%s: bad ua_regex: %s" % (where, e))
         sigs.append(sig)

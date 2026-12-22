@@ -69,6 +69,10 @@ def build_parser():
                    help="score from which a client is high-score automation (default: from config, 60)")
     d.add_argument("--fail-threshold", type=int, metavar="N",
                    help="exit 1 if a client or network scores at least N (default: --threshold)")
+    d.add_argument("--max-internal", type=float, metavar="PCT",
+                   help="exit 1 if more than PCT %% of requests come from internal addresses that hide "
+                        "their real client (wp-cron and Apache dummy connections do not count); the "
+                        "report marks it BLIND from 10 %% either way")
     d.add_argument("--events", metavar="FILE", action="append",
                    help="trap and canary event file (JSON lines), repeatable: trap hits, acknowledgements "
                         "and canary use raise the behaviour score of those clients")
@@ -148,6 +152,11 @@ def cmd_detect(args):
         e["score"] >= fail_threshold for e in result["high_score_clients"] + result["high_score_networks"])
     if not alert and fail_threshold < threshold:
         alert = any(e["score"] is not None and e["score"] >= fail_threshold for e in result["clients"])
+    internal = result.get("internal")
+    if args.max_internal is not None and internal and internal["hidden_share"] * 100 > args.max_internal:
+        sys.stderr.write("agentwall detect: %.1f%% of requests hide their real client (above --max-internal "
+                         "%g); see docs/real-client-ip.md\n" % (internal["hidden_share"] * 100, args.max_internal))
+        alert = True
     return EXIT_ALERT if alert else EXIT_OK
 
 

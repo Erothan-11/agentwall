@@ -49,6 +49,8 @@ canary.jsonl ┘  (tail -F)         └─ phase 2 policy per request           
 | `decoy` | the client talked to a decoy service (`agentwall decoys serve`), see [decoys.md](decoys.md#with-respond); a decoy notice followed counts as `shibboleth` | when the interaction is high (login attempt, MCP tool call, NTLM logon, Modbus write or scan) |
 | `bait` | `bait_min_paths` distinct bait paths (`/.env`, `/.git/config` ...) in the window | no |
 | `spoofed` | the client claims a bot identity from an address outside that operator's ranges | no |
+| `forged` | the client claims a known crawler that it is not verified as and asks for a bait path (crawlers follow links, and nothing links to `/.env`), or sends a name that only exists as a robots.txt token (`Google-Extended`, `Applebot-Extended`) | yes, unless the client asked for `/robots.txt` first |
+| `volume` | a mass scraper: at least `volume_min_pages` (300) pages, `volume_min_distinct` (100) of them distinct, at most `volume_max_asset_share` (2 %) assets and a score of `volume_min_score` (40) or more in the window | yes |
 | `policy` | at least `policy_min_denied` requests were denied or rate limited by explicit policy rules | no |
 
 Some events are never acted on:
@@ -64,8 +66,10 @@ Some events are never acted on:
 | `canary` | a canary token is used | ban 24h |
 | `agent-notice` | an agent followed the hidden notice | ban 6h |
 | `trap` | a script hits trap paths | ban 1h |
+| `forged` | a client forges a crawler's name to ask for bait paths | ban 1h |
 | `network` | a network scores 75 or more | ban the /24 or /48 for 1h |
 | `automation` | a client scores 85 or more | ban 1h |
+| `volume` | a mass scraper (the `volume` signal) | ban 1h |
 | `spoofed` | a bot is spoofed | ban 1h |
 | `limit` | a client scores 60 or more | 30 minute rate limit, on backends that support it |
 | `guard-network` | a guard network finding of 80 points or more | ban the /24 or /48 for 1h |
@@ -78,7 +82,7 @@ Some events are never acted on:
 All rails are on by default. Each refusal is stored as a decision, so `respond explain` shows why an address was not banned.
 
 1. **Report-only first.** `mode = report-only` records what would happen and applies nothing. `respond bans` lists those bans with mode `report`. Switch to `enforce` once a week of them looks right.
-2. **Minimum evidence.** A ban needs `min_signals` (2) different signals, or one high-confidence signal whose own confidence is high. The high-confidence signals are set by `high_confidence = canary shibboleth trap decoy`. A high score alone is not enough.
+2. **Minimum evidence.** A ban needs `min_signals` (2) different signals, or one high-confidence signal whose own confidence is high. The high-confidence signals are set by `high_confidence = canary shibboleth trap decoy forged volume`. A high score alone is not enough; a score with the volume of a mass scraper is (see below).
 3. **Width.** Networks wider than /24 (IPv4) or /48 (IPv6) are never banned unless `allow_wide = yes`. A manual ban needs `--force`.
 4. **Allowlist.** Never banned: anything in `allowlist` or `allowlist_file`, the addresses of this host (`allow_own_addresses`), and the private ranges (RFC 1918, CGNAT, loopback, link-local, ULA, multicast) unless `allow_private = yes`. A network ban that would cover an allowlisted address is refused as well.
 5. **Verified identities.** A verified bot, or any address inside a published bot range, is never banned. A client whose reverse DNS check is still running cannot be banned yet.
@@ -138,6 +142,35 @@ gateway. Those addresses are never verified as a bot (a claim from them is
 them, and `respond` refuses to ban them while `allow_private = no`. Log the real
 client address (`X-Forwarded-For` from a trusted proxy, Traefik's access log,
 or Docker with IPv6 enabled and `userland-proxy` off) to analyse that traffic.
+[real-client-ip.md](real-client-ip.md) has the fixes and the `--max-internal`
+check that keeps `detect` failing until the hidden share is under 10 %.
+
+## Mass scrapers
+
+A scraper that asks for catalogue pages at a steady one or two per second,
+from one address, with a browser User-Agent, never touches a trap and never
+asks for a bait path. Its only signal used to be `score`, and the two-signal
+rule meant it was never acted on, however long it ran. Such a client can
+still take a shop down when its pages are expensive to render.
+
+The `volume` signal is that one strong signal: hundreds of pages, most of
+them distinct, and almost no CSS, scripts or images over the window. A
+browser loads assets (from cache it loads fewer, but never none over hundreds
+of pages), and a poller asks for the same few URLs again and again, so
+neither gets it. Logged-in clients are left out, as they are for every
+behaviour signal. Tune `volume_*` in `[signals]`, or remove `volume` from
+`high_confidence` to go back to two signals.
+
+Replayed over a week of five shops' logs (1.85 million requests), the default
+values proposed bans for 5 addresses on `volume` and 4 on `forged`. The
+forged ones were secret hunters that rotated their User-Agent between
+Googlebot, ChatGPT-User and desktop browsers while asking for `.env.production`,
+`.aws/credentials` and `backup.sql.gz`. `replay` counted one of the `volume`
+addresses as human-likely because its behaviour score stayed low: it had a
+fixed desktop Chrome User-Agent, ran from a cloud provider, fetched no asset
+in two thousand requests and sent most of them to `?add-to-cart=` URLs. No
+other human-likely client was hit. Read the human-likely line of `replay` as a
+list to check, not as proof.
 
 ## SSH lockout guard
 
@@ -205,7 +238,7 @@ $ python3 -m agentwall respond replay examples/sample-access.log --events exampl
       --policy policies/example.ini --cache-dir examples/range-cache -c examples/respond.ini
 agentwall respond replay 0.1.0
   4661 requests, 20 events, 2026-12-13T23:00:56Z -> 2026-12-14T22:55:54Z; engine 32962 lines/s
-  rules: examples/respond.ini; min_signals 2, high-confidence canary shibboleth trap decoy, ladder 1h 6h 1d 1w
+  rules: examples/respond.ini; min_signals 2, high-confidence canary decoy forged shibboleth trap volume, ladder 1h 6h 1d 1w
 
 Would have been applied
   time      target         action  ttl  rule        signals                 requests  humans  evidence

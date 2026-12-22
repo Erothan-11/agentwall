@@ -118,9 +118,11 @@ Each User-Agent is matched against `signatures/bots.ini`. A request claiming to 
 | Result | Meaning |
 |---|---|
 | verified | The address is inside the operator's published ranges, or its reverse DNS name is under the operator's domain and resolves back to the same address |
-| spoofed | The operator publishes ranges (or a DNS domain, with `--rdns`) and this address does not match |
+| spoofed | The operator publishes ranges (or a DNS domain, with `--rdns`) and this address does not match; or the client asked for a bait path such as `/.env` under a known crawler's name (crawlers follow links and nothing links there); or the User-Agent carries a name that only exists as a robots.txt token (`Google-Extended`, `Applebot-Extended`) |
 | unverifiable | The operator publishes no way to check, the range list is not cached yet, or rDNS is needed and `--rdns` was not given |
 | not-a-bot | The User-Agent does not claim to be a known bot |
+
+A User-Agent that no section knows but that says it is a bot (a contact URL such as `+https://...`, or a name like `SomethingBot/1.0`) is reported as an unverified bot under `self-declared-bot` instead of counting as a visitor.
 
 Clients that are not a verified bot get a behaviour score from 0 to 100. Every point comes with a reason: request rate and bursts, pages without CSS/JS/images, walking numbered URLs in order, many pages requested once, inner pages without Referer, empty or outdated User-Agent, User-Agent rotation, share of 4xx answers, requests to bait paths such as `/.env` or `/.git/config`, and very regular pacing (more so at night). Clients without a bot label that do not score high on their own are also grouped by /24 (IPv4) and /48 (IPv6), which catches scrapers spread over many addresses.
 
@@ -128,7 +130,7 @@ The report puts every request in one category: human-likely, verified search eng
 
 ### Tuning
 
-- `signatures/bots.ini`: one section per bot (operator, purpose, User-Agent regex, how to verify, documentation link). The format is described at the top of the file. Google-Extended and Applebot-Extended are listed as robots.txt tokens: they never show up as a User-Agent, so they are never matched.
+- `signatures/bots.ini`: one section per bot (operator, purpose, User-Agent regex, how to verify, documentation link). The format is described at the top of the file. Google-Extended and Applebot-Extended are listed as robots.txt tokens: the operators never send them as a User-Agent, so a request that carries one is forged and counts as spoofed.
 - `signatures/behaviour.ini`: weight of each signal, thresholds and bait path patterns. Set a weight to 0 to turn a signal off. Copy the file and pass it with `--behaviour` to keep local changes apart.
 
 `detect` never goes online on its own. Range lists only change with `update-ranges`, and reverse DNS only runs with `--rdns`.
@@ -512,7 +514,7 @@ With real traffic, run `update-ranges` first and drop `--cache-dir`.
 
 | Command | 0 | 1 | 2 |
 |---|---|---|---|
-| `detect` | report produced, nothing above the alert line | report produced and at least one spoofed bot, or a client or network scoring `--fail-threshold` or more | error (missing file, nothing parsable, bad config) |
+| `detect` | report produced, nothing above the alert line | report produced and at least one spoofed bot, a client or network scoring `--fail-threshold` or more, or more hidden clients than `--max-internal` | error (missing file, nothing parsable, bad config) |
 | `update-ranges` | every list updated | some lists failed (cached copies kept) | every list failed or bad config |
 | `policy check` | no findings, or notes only | warnings | errors |
 | `policy simulate` | human-likely blocks within `--max-human-deny` | above it | error |
@@ -560,7 +562,7 @@ The suite builds its own fixture logs (every supported format, gzip, stdin) and 
 - Parsed requests are kept in memory. Around 15,000 lines per second on a laptop; fine for daily logs of a small or medium site, slow for very large ones.
 - Without `--rdns`, bots whose operator only documents reverse DNS (PetalBot) stay unverifiable, and an address outside the published ranges is reported as spoofed even if the operator forgot to update its list.
 - Combined logs carry only the Referer and User-Agent headers, so header checks are limited to those two.
-- A client behind a shared NAT or a CDN shows up as one address. Put the real client address in the log (`real_ip_header` in nginx, `forwardedHeaders` in Traefik) before trusting the per-client figures.
+- A client behind a shared NAT or a CDN shows up as one address. Put the real client address in the log (`real_ip_header` in nginx, `forwardedHeaders` in Traefik) before trusting the per-client figures. `detect` marks the report `BLIND` from 10 % of hidden clients, and `--max-internal` makes it fail; see [docs/real-client-ip.md](docs/real-client-ip.md).
 - Behaviour scores are hints, not proof. `detect` only reports; nothing is blocked.
 - Policy builds are a snapshot: spoofers and high scores found after the build need a new build, or `respond` to ban them live. Apache limits are only marked, `challenge` and `tarpit` need the trap server (`policy build --traps`; without it servers answer 429), and the Cloudflare output is not checked against the API. More in [docs/policy.md](docs/policy.md#limitations).
 - `exposure` requests a fixed list of paths and only sees what a visitor sees; plugin versions from `readme.txt` can lag behind the code. `vpatch` sees only what the inventory lists (vendored or hand-built code is invisible), its curated endpoint rules are few (17), and nginx, Apache, Traefik and Cloudflare do not see request bodies (ModSecurity/Coraza and the WordPress mu-plugin do). See [docs/exposure.md](docs/exposure.md#limitations) and [docs/vpatch.md](docs/vpatch.md#limitations).

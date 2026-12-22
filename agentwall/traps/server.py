@@ -31,6 +31,7 @@ from ..canary import tokens
 from ..dconfig import load_secret
 from ..httpbase import Handler, HardenedServer
 from . import catalogue, challenge, maze, shibboleth
+from .sinkhole import Sinkhole
 
 DEFAULT_PREFIX = "/_archive"
 
@@ -94,6 +95,8 @@ class TrapHandler(Handler):
         trap = app.catalogue.match(path)
         if trap is not None:
             return app.decoy(self, trap)
+        if app.sinkhole.match(path):
+            return app.sunk(self)
         return self.send_plain(404, "404 Not Found\n")
 
 
@@ -106,6 +109,7 @@ class TrapService:
         fams = cfg.list("traps", "families", "") or None
         self.catalogue = catalogue.load(cfg.path_value("traps", "catalogue", catalogue.DEFAULT_CATALOGUE),
                                         fams, value_names=tokens.material(b"x" * 32, "k" * 15, {}).keys())
+        self.sinkhole = Sinkhole.from_config(cfg)
         self.link = cfg.canary_link()
         site = cfg.get("traps", "site_host", "")
         self.site_host = site or "www.example.com"
@@ -212,6 +216,11 @@ class TrapService:
         self.log("trap", h, trap=trap.name, family=trap.family, variant=variant, id=rid,
                  evidence=self.evidence(h, {"status": trap.status, "bytes": len(body)}))
         h.send_bytes(trap.status, body, trap.content_type, self.trap_headers())
+
+    def sunk(self, h):
+        """A bait path outside the catalogue: a cheap 404 and a trap event, never the application."""
+        self.log("trap", h, trap="sinkhole", family="sinkhole", evidence=self.evidence(h, {"status": 404}))
+        h.send_plain(404, "404 Not Found\n", self.trap_headers())
 
     def ack(self, h, rid):
         rid = rid.strip("/")

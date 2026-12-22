@@ -86,6 +86,14 @@ User-agent: MistralAI-User
 User-agent: DuckAssistBot
 User-agent: DuckDuckBot
 User-agent: PetalBot
+User-agent: HatchFeed
+User-agent: ExaUser
+User-agent: ElevenlabsCrawler
+User-agent: kagi-fetcher
+User-agent: Baiduspider
+User-agent: YandexBot
+User-agent: AhrefsBot
+User-agent: SemrushBot
 Disallow: /cart
 Disallow: /checkout
 Disallow: /my-account

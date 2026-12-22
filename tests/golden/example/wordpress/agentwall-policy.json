@@ -110,6 +110,16 @@
       ]
     },
     {
+      "name": "Google-Extended",
+      "operator": "Google",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bGoogle\\-Extended\\b",
+      "class_verified": null,
+      "class_other": "spoofed|spoofed",
+      "ranges": []
+    },
+    {
       "name": "Googlebot",
       "operator": "Google",
       "purpose": "search",
@@ -256,6 +266,16 @@
       "ua_regex": "\\bfacebookexternalhit/",
       "class_verified": null,
       "class_other": "unverified-bot-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Applebot-Extended",
+      "operator": "Apple",
+      "purpose": "training",
+      "ai": true,
+      "ua_regex": "\\bApplebot\\-Extended\\b",
+      "class_verified": null,
+      "class_other": "spoofed|spoofed",
       "ranges": []
     },
     {
@@ -439,6 +459,196 @@
       "ranges": []
     },
     {
+      "name": "meta-webindexer",
+      "operator": "Meta",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bmeta-webindexer/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "HatchFeed",
+      "operator": "Meta",
+      "purpose": "user-action",
+      "ai": true,
+      "ua_regex": "\\bHatchFeed/",
+      "class_verified": null,
+      "class_other": "ai-user-fetch|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "ExaSearchBot",
+      "operator": "Exa",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bExaSearchBot(?:-Images)?/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "ExaUser",
+      "operator": "Exa",
+      "purpose": "user-action",
+      "ai": true,
+      "ua_regex": "\\bExaUser(?:-Images)?/",
+      "class_verified": null,
+      "class_other": "ai-user-fetch|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Bravebot",
+      "operator": "Brave",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bBravebot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "AzureAI-SearchBot",
+      "operator": "Microsoft",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bAzureAI-SearchBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "KeenableBot",
+      "operator": "Keenable",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bKeenableBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "ElevenlabsCrawler",
+      "operator": "ElevenLabs",
+      "purpose": "ai-assistant-fetch",
+      "ai": true,
+      "ua_regex": "\\bElevenlabsCrawler/",
+      "class_verified": null,
+      "class_other": "ai-user-fetch|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Reflectionbot",
+      "operator": "Reflection AI",
+      "purpose": "unknown",
+      "ai": true,
+      "ua_regex": "\\bReflectionbot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "RiverBot",
+      "operator": "River",
+      "purpose": "unknown",
+      "ai": true,
+      "ua_regex": "\\bRiverBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "CogBot",
+      "operator": "Cognition",
+      "purpose": "unknown",
+      "ai": true,
+      "ua_regex": "\\bCogBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "TokenFoundryBot",
+      "operator": "Alibaba",
+      "purpose": "unknown",
+      "ai": true,
+      "ua_regex": "\\bTokenFoundryBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "FreeSerpAIBot",
+      "operator": "FreeSerp",
+      "purpose": "search",
+      "ai": true,
+      "ua_regex": "\\bFreeSerpAIBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "kagi-fetcher",
+      "operator": "Kagi",
+      "purpose": "ai-assistant-fetch",
+      "ai": true,
+      "ua_regex": "\\bkagi-fetcher\\b",
+      "class_verified": null,
+      "class_other": "ai-user-fetch|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "ShapBot",
+      "operator": "unknown",
+      "purpose": "unknown",
+      "ai": true,
+      "ua_regex": "\\bShapBot/",
+      "class_verified": null,
+      "class_other": "unverified-ai-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "Baiduspider",
+      "operator": "Baidu",
+      "purpose": "search",
+      "ai": false,
+      "ua_regex": "\\bBaiduspider",
+      "class_verified": null,
+      "class_other": "unverified-bot-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "YandexBot",
+      "operator": "Yandex",
+      "purpose": "search",
+      "ai": false,
+      "ua_regex": "\\bYandex[A-Za-z]*Bot/|\\bYandexImages/",
+      "class_verified": null,
+      "class_other": "unverified-bot-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "AhrefsBot",
+      "operator": "Ahrefs",
+      "purpose": "search",
+      "ai": false,
+      "ua_regex": "\\bAhrefsBot/",
+      "class_verified": null,
+      "class_other": "unverified-bot-ua|unverifiable",
+      "ranges": []
+    },
+    {
+      "name": "SemrushBot",
+      "operator": "Semrush",
+      "purpose": "search",
+      "ai": false,
+      "ua_regex": "\\bSemrushBot\\b",
+      "class_verified": null,
+      "class_other": "unverified-bot-ua|unverifiable",
+      "ranges": []
+    },
+    {
       "name": "python-requests",
       "operator": "scraping library",
       "purpose": "scraper-library",
@@ -586,6 +796,16 @@
       "ua_regex": "\\bPlaywright\\b|\\bPuppeteer\\b",
       "class_verified": null,
       "class_other": "scraper-library|none",
+      "ranges": []
+    },
+    {
+      "name": "self-declared-bot",
+      "operator": "unknown (self-declared)",
+      "purpose": "unknown",
+      "ai": false,
+      "ua_regex": "\\+https?://|\\b[A-Za-z][\\w.-]*(?:bot|crawl|crawler|spider|scanner)/\\d",
+      "class_verified": null,
+      "class_other": "unverified-bot-ua|unverifiable",
       "ranges": []
     }
   ],
@@ -806,23 +1026,33 @@
       ],
       "verification": null,
       "bots": [
+        "AhrefsBot",
         "Amzn-SearchBot",
         "Applebot",
+        "AzureAI-SearchBot",
+        "Baiduspider",
+        "Bravebot",
         "Claude-SearchBot",
         "DuckDuckBot",
+        "ExaSearchBot",
+        "FreeSerpAIBot",
         "Googlebot",
+        "KeenableBot",
         "MistralAI-Index",
         "OAI-SearchBot",
         "PerplexityBot",
         "PetalBot",
+        "SemrushBot",
         "Storebot-Google",
+        "YandexBot",
         "YouBot",
-        "bingbot"
+        "bingbot",
+        "meta-webindexer"
       ],
       "methods": null,
       "paths": null,
       "flags": null,
-      "key_regex": "^[^|]*\\|verified-ai-crawler\\|[^|]*\\|(?:Amzn-SearchBot|Applebot|Claude-SearchBot|DuckDuckBot|Googlebot|MistralAI-Index|OAI-SearchBot|PerplexityBot|PetalBot|Storebot-Google|YouBot|bingbot)\\|",
+      "key_regex": "^[^|]*\\|verified-ai-crawler\\|[^|]*\\|(?:AhrefsBot|Amzn-SearchBot|Applebot|AzureAI-SearchBot|Baiduspider|Bravebot|Claude-SearchBot|DuckDuckBot|ExaSearchBot|FreeSerpAIBot|Googlebot|KeenableBot|MistralAI-Index|OAI-SearchBot|PerplexityBot|PetalBot|SemrushBot|Storebot-Google|YandexBot|YouBot|bingbot|meta-webindexer)\\|",
       "note": null
     },
     {

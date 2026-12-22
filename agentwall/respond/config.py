@@ -19,7 +19,7 @@ MODES = ("report-only", "enforce")
 ACTIONS = ("ban", "limit", "challenge", "alert")
 SCOPES = ("client", "network")
 SIGNALS = ("canary", "shibboleth", "trap", "score", "net-score", "bait", "spoofed", "policy", "manual",
-           "guard", "guard-net", "netwatch", "honeypot", "decoy")
+           "guard", "guard-net", "netwatch", "honeypot", "decoy", "forged", "volume")
 BACKENDS = ("nftables", "ipset", "fail2ban", "crowdsec", "nginx", "wordpress", "cloudflare", "webhook")
 
 KNOWN = {
@@ -28,7 +28,8 @@ KNOWN = {
     "engine": ("policy", "signatures", "behaviour", "cache_dir", "rdns", "rdns_timeout", "window",
                "max_clients", "max_networks", "max_window_requests", "rescore_every", "threshold"),
     "signals": ("score_min", "bait_min_paths", "policy_min_denied", "trap_confidence", "spoofed_points",
-                "policy_points", "bait_points", "ignore_dns_canary"),
+                "policy_points", "bait_points", "ignore_dns_canary", "forged_points", "volume_min_pages",
+                "volume_min_distinct", "volume_max_asset_share", "volume_min_score", "volume_points"),
     "safety": ("allowlist", "allowlist_file", "allow_private", "allow_own_addresses", "max_bans_per_minute",
                "max_active_bans", "max_prefix_v4", "max_prefix_v6", "allow_wide", "min_signals",
                "high_confidence", "max_ttl", "min_ttl"),
@@ -234,6 +235,12 @@ class Config:
         self.policy_points = self.int("signals", "policy_points", 40)
         self.bait_points = self.int("signals", "bait_points", 45)
         self.ignore_dns_canary = self.bool("signals", "ignore_dns_canary", True)
+        self.forged_points = self.int("signals", "forged_points", 80)
+        self.volume_min_pages = self.int("signals", "volume_min_pages", 300)
+        self.volume_min_distinct = self.int("signals", "volume_min_distinct", 100)
+        self.volume_max_asset_share = self.float("signals", "volume_max_asset_share", 0.02)
+        self.volume_min_score = self.int("signals", "volume_min_score", 40)
+        self.volume_points = self.int("signals", "volume_points", 70)
 
         self.allowlist = []
         for item in self.list("safety", "allowlist", ""):
@@ -255,7 +262,7 @@ class Config:
         if not self.allow_wide and (self.max_prefix_v4 < 24 or self.max_prefix_v6 < 48):
             raise ValueError("[safety] networks wider than /24 (IPv4) or /48 (IPv6) need allow_wide = yes")
         self.min_signals = max(1, self.int("safety", "min_signals", 2))
-        self.high_confidence = set(self.list("safety", "high_confidence", "canary shibboleth trap decoy"))
+        self.high_confidence = set(self.list("safety", "high_confidence", "canary shibboleth trap decoy forged volume"))
         for s in self.high_confidence:
             if s not in SIGNALS:
                 raise ValueError("[safety] high_confidence: unknown signal %r" % s)
@@ -357,8 +364,12 @@ def default_rules():
         ("canary", {"signals": {"canary"}, "ttl": 86400}),
         ("agent-notice", {"signals": {"shibboleth"}, "ttl": 21600}),
         ("trap", {"signals": {"trap"}, "ttl": 3600}),
+        # a known crawler's name on a client that asks for bait paths
+        ("forged", {"signals": {"forged"}, "ttl": 3600}),
         ("network", {"signals": {"net-score"}, "scope": "network", "min_score": 75, "ttl": 3600}),
         ("automation", {"signals": {"score"}, "min_score": 85, "ttl": 3600}),
+        # a mass scraper: many distinct pages, no assets, high score
+        ("volume", {"signals": {"volume"}, "ttl": 3600}),
         ("spoofed", {"require": {"spoofed"}, "ttl": 3600}),
         ("limit", {"signals": {"score"}, "min_score": 60, "action": "limit", "ttl": 1800}),
         # guard findings about many accounts or payments (never one account)

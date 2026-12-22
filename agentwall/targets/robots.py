@@ -115,7 +115,7 @@ def robots_txt(ctx):
     by_lines = {}
     star_lines, star_action, star_rule = decide(pol, "unverified-bot-ua", "unverifiable", "")
     for sig in ctx.sigs:
-        if sig.is_library:
+        if sig.is_library or sig.generic:
             continue
         cat, vstate = ctx.honest_class(sig)
         lines, action, entry = decide(pol, cat, vstate, sig.name)

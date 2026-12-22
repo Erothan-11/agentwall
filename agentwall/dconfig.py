@@ -25,6 +25,7 @@ KNOWN = {
              "global_pages_per_minute", "max_clients", "drip", "drip_bytes", "drip_interval",
              "drip_max_seconds", "drip_max_concurrent"),
     "challenge": ("difficulty", "cookie_name", "cookie_ttl", "contact"),
+    "sinkhole": ("enabled", "patterns", "extra"),
     "events": ("file", "max_bytes", "backups", "client_ip"),
     "canary": ("listen", "public_url", "zone", "registry", "secret_file", "trusted_proxies",
                "max_connections", "timeout", "max_body", "db_host", "postgres_port", "mysql_port",
@@ -90,6 +91,10 @@ class Config:
 
     def list(self, section, key, default=""):
         return [x for x in self.get(section, key, default).replace(",", " ").split() if x]
+
+    def list_lines(self, section, key):
+        """One value per line (for regular expressions, which may hold commas)."""
+        return [x.strip() for x in self.get(section, key, "").splitlines() if x.strip()]
 
     def path_value(self, section, key, default):
         v = self.get(section, key, "") or default

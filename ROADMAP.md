@@ -15,6 +15,8 @@ Goal: know how much of the traffic is AI-driven, who it is, and whether it is wh
 - Behavioural score for clients without a bot label: request rate and burstiness, ratio of HTML to assets, no CSS/JS/image fetches, sequential or exhaustive URL walking, header anomalies, error ratio, hits on paths no human visits.
 - Output: terminal report, JSON, CSV; top operators, bandwidth and request share, spoofers, high-score unknowns, timeline.
 - Offline by default; range lists refreshed with an explicit command.
+- From a week of five shops' logs (December 2026): signatures for the AI search crawlers that made a quarter of the traffic (meta-webindexer, ExaSearchBot) and the long tail, Baidu, Yandex, Ahrefs and Semrush with rDNS, a `self-declared-bot` catch-all for unknown bots that say so; robots.txt-only names in a User-Agent and bait paths under a crawler's name count as spoofed; the share of clients hidden behind a proxy address, a `BLIND` warning from 10 % and `--max-internal` to fail on it ([docs/real-client-ip.md](docs/real-client-ip.md)). Done.
+- Still open: verification for Meta and Exa if they publish ranges, a cost signal (upstream time, 5xx, concurrency per client and endpoint), cloud-provider and ASN tags.
 
 ## Phase 2 - policy (decide)
 
@@ -38,6 +40,7 @@ Goal: make automated clients reveal themselves with signals that humans and sear
 - Self-hosted honeytokens with HTTP and DNS callbacks: fake `.env`, cloud keys, database URLs, AI API keys, SSH keys, kubeconfig, MCP endpoints; unique per placement. Done: `canary new/list/show/revoke/export/serve` for nine types; registry with hashes only; HTTP, fake OpenAI/Anthropic API, AWS, Kubernetes, registry and MCP routes; DNS over UDP; Postgres, MySQL, Redis and SSH login listeners; ntfy and webhook alerts with deduplication. Every value is invalid by construction for real providers (docs/canary.md).
 - Turns the `challenge` and `tarpit` placeholders of phase 2 into real responses. Done for nginx (`auth_request`), Traefik (`forwardAuth`, `replacePath`) and Apache (cookie presence only); validated live on nginx 1.24, Apache 2.4.58 and Traefik 3.8.3/2.11.67.
 - Every trap hit and token callback is a high-confidence event for phase 4. Done as JSON lines events, already read by `detect --events` and `policy simulate --events`.
+- Bait paths outside the catalogue answered before the application: a sinkhole of paths that never exist (`*.sql`, `*.bak`, `/.svn/`, `/vendor/phpunit/` ...) routed to the trap server, a plain 404 and a trap event each, so secret hunters no longer boot PHP for every guess. Done for nginx, Apache and Traefik v3.
 - Still open: TCP-level decoys beyond the four login listeners (phase 9), a WordPress hook to place the hidden link and decoys from the plugin, longer field data on which notice phrasings agents follow.
 
 ## Phase 4 - respond (block)
@@ -52,6 +55,7 @@ Goal: turn detect scores, policy decisions, trap hits, shibboleth classification
 - Backends: nftables sets with timeouts (Docker forward mode), ipset with iptables and DOCKER-USER, fail2ban, CrowdSec LAPI, nginx deny include with `nginx -t` and coalesced reloads, wp-probe-guard bridge, Cloudflare IP Lists, signed webhook. Done; nftables, ipset/iptables and nginx validated against real binaries, the others against stubs and mock APIs.
 - Alerts per ban or as a digest through ntfy, webhook and mail; breaker trips and backend failures always sent. Done.
 - CLI: run, status, bans, ban, unban, explain, replay (with the estimated effect on human-likely clients), sync, resume. Done.
+- One strong signal for what used to need two: `forged` (a crawler's name on a client asking for bait paths) and `volume` (hundreds of distinct pages without assets), each with its own rule. Done; replayed over a week of five shops with no human-likely client hit on review.
 - Deployment: hardened systemd unit, fail2ban jail, logrotate and Docker notes. Done.
 - Still open: a week of report-only and then enforce use on real traffic, live checks against fail2ban, CrowdSec, Cloudflare and wp-probe-guard, a Traefik backend (dynamic config or plugin) instead of relying on nftables or CrowdSec in front of it, and per-account signals that come with phase 6.
 

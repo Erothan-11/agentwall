@@ -723,10 +723,10 @@ def lint(pol):
                 % ", ".join("%s=%s" % kv for kv in sorted(r.bot_terms.items())))
             continue
         if r.bots is not None:
-            only_tokens = [b for b in r.bots if b in sigs and sigs[b].regex is None]
+            only_tokens = [b for b in r.bots if b in sigs and (sigs[b].regex is None or sigs[b].forged)]
             if only_tokens and len(only_tokens) == len(r.bots):
-                add("note", r, "%s only exist as robots.txt tokens: this rule shapes robots.txt "
-                    "and never matches a request" % ", ".join(sorted(only_tokens)))
+                add("note", r, "%s only exist as robots.txt tokens: this rule shapes robots.txt; a request "
+                    "that carries one is forged and counts as spoofed" % ", ".join(sorted(only_tokens)))
         for prev in pol.rules[:i]:
             if shadows(prev, r):
                 add("warning", r, "unreachable: [match:%s] (line %s) already matches everything this rule "

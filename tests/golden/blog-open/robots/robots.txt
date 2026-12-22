@@ -62,6 +62,14 @@ User-agent: MistralAI-User
 User-agent: DuckAssistBot
 User-agent: DuckDuckBot
 User-agent: PetalBot
+User-agent: HatchFeed
+User-agent: ExaUser
+User-agent: ElevenlabsCrawler
+User-agent: kagi-fetcher
+User-agent: Baiduspider
+User-agent: YandexBot
+User-agent: AhrefsBot
+User-agent: SemrushBot
 Disallow: /wp-admin
 Disallow: /wp-login.php
 Content-Signal: search=yes, ai-input=yes, ai-train=yes
@@ -81,6 +89,17 @@ User-agent: ImagesiftBot
 User-agent: YouBot
 User-agent: Timpibot
 User-agent: AI2Bot
+User-agent: meta-webindexer
+User-agent: ExaSearchBot
+User-agent: Bravebot
+User-agent: AzureAI-SearchBot
+User-agent: KeenableBot
+User-agent: Reflectionbot
+User-agent: RiverBot
+User-agent: CogBot
+User-agent: TokenFoundryBot
+User-agent: FreeSerpAIBot
+User-agent: ShapBot
 Disallow: /wp-admin
 Disallow: /wp-login.php
 Crawl-delay: 10

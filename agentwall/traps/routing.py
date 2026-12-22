@@ -7,11 +7,13 @@ import os
 from ..dconfig import Config
 from . import catalogue
 from .server import DEFAULT_PREFIX
+from .sinkhole import Sinkhole
 
 
 class TrapRouting:
-    def __init__(self, prefix, upstream, patterns, cookie_name="aw_pass", label="traps.ini"):
+    def __init__(self, prefix, upstream, patterns, cookie_name="aw_pass", label="traps.ini", sinkhole=None):
         self.prefix = "/" + prefix.strip("/")
+        self.sinkhole = sinkhole if sinkhole is not None else Sinkhole(enabled=False)
         self.upstream = upstream          # "127.0.0.1:8085" or "[::1]:8085"
         self.patterns = patterns          # catalogue path patterns
         self.cookie_name = cookie_name
@@ -28,15 +30,17 @@ class TrapRouting:
                              cfg.list("traps", "families") or None)
         prefix = cfg.get("traps", "prefix", DEFAULT_PREFIX).strip("/") or DEFAULT_PREFIX.strip("/")
         return cls(prefix, upstream, cat.patterns(), cfg.get("challenge", "cookie_name", "aw_pass"),
-                   os.path.basename(path))
+                   os.path.basename(path), Sinkhole.from_config(cfg))
 
     @property
     def url(self):
         return "http://" + self.upstream
 
     def regex(self):
-        """One anchored regex (PCRE and Python) over the decoded path for every trap pattern."""
-        return "^(?:%s)$" % "|".join(catalogue.pattern_regex(p) for p in self.patterns)
+        """One anchored regex (PCRE and Python) over the decoded path for every trap and sinkhole pattern."""
+        rx = "^(?:%s)$" % "|".join(catalogue.pattern_regex(p) for p in self.patterns)
+        sink = self.sinkhole.regex()
+        return "%s|%s" % (rx, sink) if sink else rx
 
     def prefix_regex(self):
         from ..policy import escape

@@ -22,6 +22,7 @@ The configuration file is INI; [examples/traps.ini](../examples/traps.ini) lists
 | Tarpit | policy action `tarpit` | Any request the policy tarpits is answered with a maze page instead of the real content. |
 | Challenge | policy action `challenge` | A proof-of-work page (SHA-256 in plain JavaScript, no external scripts); a solved challenge sets an HMAC cookie bound to the client address and User-Agent. |
 | Notice | inside every decoy and maze page | The agent shibboleth, below. |
+| Sinkhole | other bait paths that never exist on a site: `/.env.local`, `/.svn/...`, `*.sql`, `*.bak`, `/wp-config.php.save`, `/backup.tar.gz`, `/vendor/phpunit/...`, `/server-status` ([full list](../agentwall/traps/sinkhole.py)) | A plain 404 from the trap server and a `trap` event (`trap = sinkhole`). The request never reaches the application. |
 
 Search engines that the policy verified by address (`X-AW-Class: verified-search...` from a trusted proxy) get a 404 from every trap location, so a decoy never ends up in an index.
 
@@ -52,6 +53,25 @@ These hold for every response and are covered by tests:
 - Never on real content. Traps live on paths that do not exist on your site (check with `traps list` before you deploy) and under the prefix. The tarpit only answers requests the policy already decided not to serve.
 - No working credentials. Every key, token and password is invalid by construction for any real provider (see [canary.md](canary.md#why-the-values-cannot-be-real)).
 - Bounded cost. The server is a hardened `ThreadingHTTPServer`: at most `max_connections` at once (503 beyond), request line 4096 bytes, header and body limits, no chunked uploads, `Connection: close`, socket timeouts, static error pages that never reflect input. Events are capped at 120 per client per minute. Maze defaults: 200 pages and 2 MB per client per hour, 600 pages per minute overall, 10,000 tracked clients. The slow drip is off by default; when on, it is limited to 20 seconds and 4 concurrent responses.
+
+## Sinkhole
+
+A secret hunter tries hundreds of paths that do not exist. Each one that reaches WordPress or another PHP application boots it, opens the database and renders a 404 page, and a few thousand of them in a minute can run a small server out of memory. The decoys cover the paths worth answering with a fake file; the sinkhole covers the rest. The proxy sends them to the trap server, which answers a plain 404 at almost no cost and records a `trap` event, so the client counts like any other trap hit: from two or three distinct paths the trap classifier is confident enough for `respond` to ban it on its own.
+
+Only paths that never exist belong in the sinkhole. The bait list of `signatures/behaviour.ini` is wider on purpose: `/xmlrpc.php` and `/wp-json/wp/v2/users` are real WordPress endpoints, scored as bait and never sinkholed.
+
+```
+[sinkhole]
+# On by default. The defaults are in agentwall/traps/sinkhole.py.
+enabled = yes
+# Replace the defaults (one regular expression per line, anchored with ^ and $)
+patterns =
+# Or add to them
+extra =
+    ^/old-admin/.*$
+```
+
+The patterns go into the nginx, Apache and Traefik v3 outputs of `policy build --traps`, so they must use the regular expression subset Python, PCRE and Go share: no lookaround, no backreferences. The loader refuses anything else. Traefik v2 has no `PathRegexp`, so its output leaves the sinkhole out and says so in a warning.
 
 ## Deployment
 

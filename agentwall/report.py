@@ -8,7 +8,7 @@ from collections import Counter, defaultdict
 from datetime import datetime, timedelta, timezone
 
 from . import __version__
-from .behaviour import Score, auth_coverage, network_key, score_client, _bare_path
+from .behaviour import Score, auth_coverage, is_bait, network_key, score_client, _bare_path
 from .verify import VERIFIED, SPOOFED, UNVERIFIABLE, NOT_A_BOT, is_internal, parse_ip
 
 CATEGORIES = [
@@ -99,19 +99,78 @@ def _internal(ip_s):
     return ip is not None and is_internal(ip)
 
 
-def internal_warning(records):
-    """A warning when a large share of the traffic comes from internal addresses."""
-    n = Counter(r.ip for r in records if _internal(r.ip))
+# Requests a host makes to itself: WordPress cron called over loopback and
+# Apache waking its own children. Internal, but they hide no visitor.
+SELF_PATHS = ("/wp-cron.php",)
+SELF_UAS = ("internal dummy connection",)
+BLIND_SHARE = 0.10
+
+
+def internal_summary(records):
+    """How much of the traffic comes from internal addresses, and how much of it hides visitors.
+
+    Returns None when no request is internal, else a dict with the shares
+    (of all requests) and the top internal addresses.
+    """
+    n = Counter()
+    own = 0
+    for r in records:
+        if not _internal(r.ip):
+            continue
+        n[r.ip] += 1
+        if _bare_path(r.path) in SELF_PATHS or any(u in (r.ua or "").lower() for u in SELF_UAS):
+            own += 1
     total = len(records)
     if not total or not n:
         return None
-    share = sum(n.values()) / float(total)
-    if share < 0.01:
+    internal = sum(n.values())
+    return {"requests": internal, "share": round(internal / float(total), 4),
+            "self_requests": own, "hidden_share": round((internal - own) / float(total), 4),
+            "top": [{"ip": ip, "requests": c} for ip, c in n.most_common(3)]}
+
+
+def internal_warning(records, blind_share=BLIND_SHARE):
+    """A warning when a large share of the traffic comes from internal addresses."""
+    info = internal_summary(records)
+    if info is None or info["share"] < 0.01:
         return None
-    top = ", ".join("%s (%d)" % kv for kv in n.most_common(3))
-    return ("%.1f%% of requests come from internal addresses (%s): a reverse proxy, NAT or Docker's "
-            "userland proxy hides the real clients (often every IPv6 visitor). They are not scored or "
-            "verified; log the real client address to analyse them" % (share * 100, top))
+    top = ", ".join("%s (%d)" % (e["ip"], e["requests"]) for e in info["top"])
+    own = ""
+    if info["self_requests"]:
+        own = "; %d of them are the host calling itself (wp-cron, Apache dummy connections)" % info["self_requests"]
+    msg = ("%.1f%% of requests come from internal addresses (%s)%s: a reverse proxy, NAT or Docker's "
+           "userland proxy hides the real clients (often every IPv6 visitor). They are not scored or "
+           "verified; log the real client address to analyse them (docs/real-client-ip.md)"
+           % (info["share"] * 100, top, own))
+    if info["hidden_share"] >= blind_share:
+        msg = ("BLIND: %.1f%% of requests hide their real client, so this report misses part of the "
+               "traffic and every ban decision on it is unreliable. " % (info["hidden_share"] * 100)) + msg
+    return msg
+
+
+def forge_claims(matched, ver, bcfg):
+    """Mark as spoofed a named crawler that asks for a bait path.
+
+    Crawlers follow links and nothing links to /.env or a wp-config backup, so
+    an address that claims a known bot and asks for one is forging the name,
+    whatever its range says, unless it is inside the operator's published
+    ranges (then it stays verified). Changes ver in place.
+    """
+    bait, robots = {}, set()
+    for r, s in matched:
+        if s is None or s.is_library or s.generic:
+            continue
+        key = (r.ip, s.name)
+        if _bare_path(r.path) == "/robots.txt":
+            robots.add(key)
+        elif key not in bait and is_bait(r, bcfg):
+            bait[key] = r.path
+    for key, path in bait.items():
+        st, detail = ver[key]
+        if st == VERIFIED:
+            continue
+        ver[key] = (SPOOFED, "claims %s but requested bait path %s%s (%s)"
+                    % (key[1], path[:80], "" if key in robots else ", never asked for robots.txt", detail))
 
 
 def classify(records, matcher, verifier, bcfg, threshold=None, extra_signals=None):
@@ -124,6 +183,7 @@ def classify(records, matcher, verifier, bcfg, threshold=None, extra_signals=Non
     matched = [(r, matcher.match(r.ua)) for r in records]
     pairs = {(r.ip, s) for r, s in matched if s is not None and not s.is_library}
     ver = verifier.verify(pairs)
+    forge_claims(matched, ver, bcfg)
 
     def status_of(r, s):
         if s is None or s.is_library:
@@ -329,6 +389,7 @@ def analyse(records, stats, matcher, verifier, bcfg, top=10, threshold=None, ext
         "period": {"start": _iso(min(times)) if times else None, "end": _iso(max(times)) if times else None},
         "threshold": thr,
         "warnings": list(verifier.warnings) + [w for w in [internal_warning(records)] if w],
+        "internal": internal_summary(records),
         "summary": {"requests": total, "bytes": total_bytes, "clients": len(clients),
                     "categories": summary},
         "operators": operators,
@@ -460,7 +521,10 @@ def render_terminal(result, out, top=10):
     if p["start"]:
         out.write("  period: %s -> %s\n" % (p["start"], p["end"]))
     for wmsg in result["warnings"]:
-        out.write("  %s[WARN]%s %s\n" % (C.YELLOW, C.NC, wmsg))
+        if wmsg.startswith("BLIND: "):
+            out.write("  %s[BLIND]%s %s\n" % (C.RED + C.BOLD, C.NC, wmsg[7:]))
+        else:
+            out.write("  %s[WARN]%s %s\n" % (C.YELLOW, C.NC, wmsg))
 
     _section(out, "Summary")
     out.write("  %d requests, %s, %d clients\n\n" % (s["requests"], human_bytes(s["bytes"]), s["clients"]))

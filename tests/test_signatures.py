@@ -56,8 +56,46 @@ class DefaultFile(unittest.TestCase):
     def test_browsers_and_tokens_do_not_match(self):
         for ua in ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
                    "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
-                   "", "Google-Extended", "Applebot-Extended"):
+                   "Mozilla/5.0 (Linux; Android 10; CUBOT X30) AppleWebKit/537.36 (KHTML, like Gecko) "
+                   "Chrome/131.0.0.0 Mobile Safari/537.36", ""):
             self.assertIsNone(self.matcher.match(ua), ua)
+
+    def test_robots_tokens_as_user_agent_are_forged(self):
+        for ua, name in (("Mozilla/5.0 (compatible; Google-Extended/1.0)", "Google-Extended"),
+                         ("Applebot-Extended", "Applebot-Extended")):
+            sig = self.matcher.match(ua)
+            self.assertEqual(sig.name, name, ua)
+            self.assertTrue(sig.forged)
+        # The real crawlers do not carry the token.
+        real = "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+        self.assertEqual(self.matcher.match(real).name, "Googlebot")
+        self.assertFalse(self.matcher.match(real).forged)
+
+    def test_ai_search_crawlers_seen_in_shop_logs(self):
+        uas = {
+            "Mozilla/5.0 (compatible; ExaSearchBot/1.0; +https://crawler.exa.ai/)": "ExaSearchBot",
+            "Mozilla/5.0 (compatible; ExaSearchBot-Images/1.0; +https://images.crawler.exa.ai)": "ExaSearchBot",
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 "
+            "Safari/537.36 (compatible; meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/"
+            "webmasters/crawler))": "meta-webindexer",
+            "Bravebot/1.0 (+https://search.brave.com/help/brave-search-crawler)": "Bravebot",
+            "Mozilla/5.0 (compatible; Baiduspider-render/2.0; +http://www.baidu.com/search/spider.html)":
+                "Baiduspider",
+            "Mozilla/5.0 (compatible; YandexRenderResourcesBot/1.0; +http://yandex.com/bots)": "YandexBot",
+            "Mozilla/5.0 (compatible; SemrushBot/7~bl; +http://www.semrush.com/bot.html)": "SemrushBot",
+        }
+        for ua, name in uas.items():
+            self.assertEqual(self.matcher.match(ua).name, name, ua)
+
+    def test_unknown_self_declared_bot(self):
+        for ua in ("tphotobot/1.0 (+https://crawler.example.com/bot)", "loti-commoncrawl/1.2",
+                   "SomeNewSpider/0.9", "Mozilla/5.0 (compatible; Unheard/1.0; +https://example.com/about)"):
+            sig = self.matcher.match(ua)
+            self.assertIsNotNone(sig, ua)
+            self.assertEqual(sig.name, "self-declared-bot", ua)
+            self.assertTrue(sig.generic)
+        # Libraries keep their own section even when they carry a URL.
+        self.assertEqual(self.matcher.match("Scrapy/2.11 (+https://scrapy.org)").name, "Scrapy")
 
     def test_tokens_documented(self):
         tokens = {s.name for s in self.sigs if s.robots_token}

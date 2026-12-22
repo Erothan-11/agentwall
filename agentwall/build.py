@@ -156,13 +156,15 @@ class BuildContext:
 
     def classes(self, sig):
         """(class when verified or None, class otherwise) for a bot signature."""
+        if sig.forged:
+            return None, ("spoofed", "spoofed")
         if self.verifiable(sig):
             return bot_class(sig, VERIFIED), ("spoofed", "spoofed")
         return None, bot_class(sig, UNVERIFIABLE)
 
     def honest_class(self, sig):
         """The class a bot gets when it really is who it says (used for robots.txt)."""
-        if sig.regex is None or sig.verify:
+        if sig.regex is None or sig.verify or sig.forged:
             cat, vstate = bot_class(sig, VERIFIED)
         else:
             cat, vstate = bot_class(sig, UNVERIFIABLE)

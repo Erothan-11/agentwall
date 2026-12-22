@@ -29,6 +29,10 @@ User-agent: bingbot
 User-agent: Applebot
 User-agent: DuckDuckBot
 User-agent: PetalBot
+User-agent: Baiduspider
+User-agent: YandexBot
+User-agent: AhrefsBot
+User-agent: SemrushBot
 Allow: /
 Content-Signal: search=yes, ai-input=no, ai-train=no
 Content-Usage: train-ai=n, ai-use=n, search=y

@@ -298,6 +298,12 @@ def _trap_routers(ctx, d, traps, items, eps, tls, service, priority, warnings):
         else:
             ms.append(m)
     ms.append("PathPrefix(%s)" % bt(traps.prefix + "/"))
+    sink = traps.sinkhole.patterns
+    if sink and d.version == 3:
+        ms.extend("PathRegexp(%s)" % bt(p) for p in sink)
+    elif sink:
+        warnings.append("traefik v2: the %d sinkhole patterns need PathRegexp (v3) and were left out; "
+                        "those paths still reach the application" % len(sink))
     paths = "(" + " || ".join(ms) + ")"
     host = ctx.options.get("host")
     if host:

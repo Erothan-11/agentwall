@@ -17,7 +17,7 @@
     },
     {
       "description": "agentwall match:unverified-ai: limit 6/min burst 3",
-      "expression": "(http.user_agent matches \"(?i)(?:\\\\bBytespider\\\\b|\\\\bmeta-externalagent/|\\\\bFacebookBot/|\\\\bMistralAI-Training/|\\\\bcohere-ai\\\\b|\\\\bcohere-training-data-crawler\\\\b|\\\\bDiffbot\\\\b|\\\\bomgili(bot)?\\\\b|\\\\bImagesiftBot\\\\b|\\\\bYouBot\\\\b|\\\\bTimpibot\\\\b|\\\\bAI2Bot(-Dolma)?\\\\b)\" and not cf.client.bot)",
+      "expression": "(http.user_agent matches \"(?i)(?:\\\\bGoogle\\\\-Extended\\\\b|\\\\bBytespider\\\\b|\\\\bmeta-externalagent/|\\\\bFacebookBot/|\\\\bApplebot\\\\-Extended\\\\b|\\\\bMistralAI-Training/|\\\\bcohere-ai\\\\b|\\\\bcohere-training-data-crawler\\\\b|\\\\bDiffbot\\\\b|\\\\bomgili(bot)?\\\\b|\\\\bImagesiftBot\\\\b|\\\\bYouBot\\\\b|\\\\bTimpibot\\\\b|\\\\bAI2Bot(-Dolma)?\\\\b|\\\\bmeta-webindexer/|\\\\bExaSearchBot(?:-Images)?/|\\\\bBravebot/|\\\\bAzureAI-SearchBot/|\\\\bKeenableBot/|\\\\bReflectionbot/|\\\\bRiverBot/|\\\\bCogBot/|\\\\bTokenFoundryBot/|\\\\bFreeSerpAIBot/|\\\\bShapBot/)\" and not cf.client.bot)",
       "action": "block",
       "enabled": true,
       "ratelimit": {

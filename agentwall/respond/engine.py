@@ -26,6 +26,11 @@ Next to the score, each client collects signals with their evidence:
   honeypot    the same for a Cowrie or OpenCanary interaction
   decoy       it talked to a decoy service (phase 9); high for interactions
               such as a login attempt or an MCP tool call
+  forged      claims a known crawler and asks for a bait path, or carries a
+              name that only exists as a robots.txt token (Google-Extended);
+              high unless the client asked for robots.txt first
+  volume      a mass scraper: high score, almost no assets and many pages
+              in the window; high, so one is enough for the volume rule
 
 Memory is bounded: clients and networks live in LRU tables with a maximum
 size, and each window keeps at most max_window_requests requests.
@@ -221,7 +226,7 @@ class Subject:
 
     __slots__ = ("key", "network", "is_net", "window", "score", "scored_n", "signals", "last_seen", "bot",
                  "vstatus", "trap_events", "token_uses", "policy_hits", "policy_entries", "policy_action",
-                 "fingerprint", "label", "auth_until")
+                 "fingerprint", "label", "auth_until", "robots_seen")
 
     def __init__(self, key, is_net=False):
         self.key = key
@@ -242,6 +247,7 @@ class Subject:
         self.fingerprint = None
         self.label = None
         self.auth_until = 0.0
+        self.robots_seen = False
 
     @property
     def verified(self):
@@ -466,6 +472,13 @@ class Engine:
                 changed.append(c)
         elif st == SPOOFED:
             c.signals["spoofed"].ts = t
+        if sig is not None and not sig.is_library and not sig.generic:
+            if row[0].split("?", 1)[0] == "/robots.txt":
+                c.robots_seen = True
+            elif (sig.forged or row[7]) and "forged" not in c.signals:
+                self._forged(c, sig, rec, st, t)
+                if c not in changed:
+                    changed.append(c)
         if self._policy(c, rec, sig, st, t) and c not in changed:
             changed.append(c)
         # Networks: unlabelled clients that do not score high on their own.
@@ -480,6 +493,38 @@ class Engine:
                 changed.append(n)
         return changed
 
+    def _volume(self, s, sc, t):
+        """One strong signal for a mass scraper, which otherwise only ever has 'score'.
+
+        Many distinct pages, almost no assets and a high score over the window:
+        a browser loads CSS, scripts and images, and a poller asks for the same
+        few URLs. Authenticated clients never get here (see on_record).
+        """
+        w, cfg = s.window, self.cfg
+        if not (sc.scored and sc.score >= cfg.volume_min_score and w.pages >= cfg.volume_min_pages
+                and len(w.distinct) >= cfg.volume_min_distinct
+                and w.assets <= cfg.volume_max_asset_share * w.n):
+            s.signals.pop("volume", None)
+            return
+        if "volume" not in s.signals:
+            self.counts["volume"] += 1
+        s.signals["volume"] = Signal("volume", cfg.volume_points,
+                                     "%d pages (%d distinct) and %d assets in %s, score %d"
+                                     % (w.pages, len(w.distinct), w.assets, _fmt_window(self.window), sc.score),
+                                     high=True, ts=t)
+
+    def _forged(self, c, sig, rec, st, t):
+        if sig.forged:
+            detail, high = "%s is a robots.txt token only; no real crawler sends it as a User-Agent" % sig.name, True
+        else:
+            high = not c.robots_seen
+            detail = "claims %s (%s) but requested bait path %s%s" % (
+                sig.name, "outside its published ranges" if st == SPOOFED else "unverifiable",
+                rec.path[:80], "" if c.robots_seen else ", never asked for robots.txt")
+        self.counts["forged"] += 1
+        c.signals["forged"] = Signal("forged", self.cfg.forged_points, detail, high=high, ts=t,
+                                     refs=["%s %s %s" % (rec.ts.isoformat(), rec.method, rec.path[:120])])
+
     def _rescore(self, s, t, group=False):
         s.score = behaviour.score_stats(s.window.stats(), self.bcfg, group=group)
         s.scored_n = s.window.n
@@ -493,6 +538,8 @@ class Engine:
             s.signals[name] = Signal(name, sc.score, detail, ts=t)
         else:
             s.signals.pop(name, None)
+        if not group:
+            self._volume(s, sc, t)
         uniq = list(s.window.bait)
         if len(uniq) >= self.cfg.bait_min_paths:
             more = " (+%d more)" % (len(uniq) - 3) if len(uniq) > 3 else ""
