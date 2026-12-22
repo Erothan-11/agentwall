@@ -224,6 +224,16 @@ class PolicyTest(unittest.TestCase):
         self.assertEqual((d.decision, d.rule), ("ask", "shell:subshell"))
         d = self.d("Bash", {"command": "echo hi > notes.txt"})
         self.assertEqual(d.decision, "ask")
+        # an allowed interpreter must not become a way round the command list
+        d = self.d("Bash", {"command": "python -c \"import os; os.remove('notes.txt')\""})
+        self.assertEqual((d.decision, d.rule), ("ask", "shell:inline-code"))
+        self.assertEqual(self.d("Bash", {"command": "python tool.py --check"}).decision, "allow")
+        # git is allowed, but not as a way to throw files or work away
+        for cmd in ("git rm -f notes.txt", "git restore .", "git stash drop", "git branch -D old", "git checkout -f"):
+            d = self.d("Bash", {"command": cmd})
+            self.assertEqual((d.decision, d.rule), ("ask", "shell:git-discard"), cmd)
+        for cmd in ("git status", "git restore --staged a.txt", "git branch -d merged", "git checkout main"):
+            self.assertEqual(self.d("Bash", {"command": cmd}).decision, "allow", cmd)
         d = self.d("Bash", {})
         self.assertEqual(d.rule, "shell:no-command")
 
@@ -443,6 +453,32 @@ class GuardTest(unittest.TestCase):
         self.assertTrue(any("guardrail-injection" in m["title"] for m in sent))
         res = AuditLog(pol.audit_log).verify()
         self.assertTrue(res["ok"], res)
+
+    def test_running_a_script_the_agent_wrote(self):
+        # field test: Gemini, refused rm and python -c, wrote del.py and ran "python del.py"
+        pol = make_policy(self.tmp)
+        state = os.path.join(self.tmp, "s.sqlite")
+        g = Guard(pol, state=state, events_out="")
+        ctx = {"session": "s", "cwd": self.tmp, "profile": "t"}
+        self.assertEqual(g.check("Bash", {"command": "python tool.py"}, ctx).decision, "allow")
+        self.assertEqual(g.check("Write", {"file_path": "del.py", "content": "import os"}, ctx).decision, "allow")
+        d = g.check("Bash", {"command": "python del.py"}, ctx)
+        self.assertEqual((d.decision, d.rule), ("ask", "shell:run-written"))
+        self.assertEqual(g.check("Bash", {"command": "python ./sub/../del.py --x"}, ctx).rule, "shell:run-written")
+        # another session did not write it; tool.py was never written
+        self.assertEqual(g.check("Bash", {"command": "python del.py"}, dict(ctx, session="o")).decision, "allow")
+        self.assertEqual(g.check("Bash", {"command": "python tool.py"}, ctx).decision, "allow")
+        g.close()
+        # a file written through a redirect, seen by a second hook process
+        g2 = Guard(pol, state=state, events_out="")
+        g2.check("Bash", {"command": "echo 'print(1)' > run.py"}, ctx)
+        self.assertEqual(g2.check("Bash", {"command": "python run.py"}, ctx).rule, "shell:run-written")
+        g2.close()
+        pol2 = make_policy(self.tmp)
+        pol2.profile("t").shell["run_written"] = "allow"
+        g3 = Guard(pol2, state=state, events_out="")
+        self.assertEqual(g3.check("Bash", {"command": "python del.py"}, ctx).decision, "allow")
+        g3.close()
 
     def test_audit_never_holds_secrets(self):
         pol = make_policy(self.tmp, secrets="allow")

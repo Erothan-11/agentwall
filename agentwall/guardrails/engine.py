@@ -28,7 +28,7 @@ from ..dconfig import load_secret
 from ..mcpaudit import tools as mtools
 from . import redaction
 from .audit import AuditLog
-from .policy import Decision, Reason, canonical
+from .policy import RANK, Decision, Reason, canonical
 
 RESULT_SCAN_LIMIT = 1024 * 1024
 
@@ -36,6 +36,7 @@ RESULT_SCAN_LIMIT = 1024 * 1024
 class MemoryState:
     def __init__(self):
         self.calls = []
+        self.written = []
         self.lock = threading.Lock()
 
     def add(self, session, tool, t):
@@ -48,6 +49,18 @@ class MemoryState:
         with self.lock:
             return sum(1 for s, tl, t in self.calls if s == session and (tool is None or tl == tool) and
                        (since is None or t >= since))
+
+    def add_writes(self, session, paths, t):
+        with self.lock:
+            for p in paths:
+                self.written.append((session, p, t))
+            if len(self.written) > 50000:
+                self.written = self.written[-25000:]
+
+    def written_of(self, session, paths):
+        with self.lock:
+            mine = set(p for s, p, _t in self.written if s == session)
+        return [p for p in paths if p in mine]
 
     def close(self):
         pass
@@ -63,7 +76,10 @@ class SqliteState:
         with self.lock:
             self.db.execute("CREATE TABLE IF NOT EXISTS calls (session TEXT, tool TEXT, t REAL)")
             self.db.execute("CREATE INDEX IF NOT EXISTS calls_st ON calls (session, tool, t)")
+            self.db.execute("CREATE TABLE IF NOT EXISTS written (session TEXT, path TEXT, t REAL)")
+            self.db.execute("CREATE INDEX IF NOT EXISTS written_sp ON written (session, path)")
             self.db.execute("DELETE FROM calls WHERE t < ?", (time.time() - 7 * 86400,))
+            self.db.execute("DELETE FROM written WHERE t < ?", (time.time() - 7 * 86400,))
             self.db.commit()
 
     def add(self, session, tool, t):
@@ -81,6 +97,16 @@ class SqliteState:
             a.append(since)
         with self.lock:
             return self.db.execute(q, a).fetchone()[0]
+
+    def add_writes(self, session, paths, t):
+        with self.lock:
+            self.db.executemany("INSERT INTO written VALUES (?, ?, ?)", [(session, p, t) for p in paths])
+            self.db.commit()
+
+    def written_of(self, session, paths):
+        with self.lock:
+            return [p for p in paths if self.db.execute(
+                "SELECT 1 FROM written WHERE session = ? AND path = ? LIMIT 1", (session, p)).fetchone()]
 
     def close(self):
         with self.lock:
@@ -223,6 +249,15 @@ class Guard:
             n, secs = rate
             if self.state.count(session, d.tool, now - secs) >= n:
                 self._deny(d, "rate", "more than %d calls of %s in %g s" % (n, d.tool, secs))
+                return
+        level = p.shell["run_written"]
+        if d.runs and level != "allow":
+            hit = self.state.written_of(session, list(dict.fromkeys(d.runs)))
+            if hit:
+                d.reasons.append(Reason(level, "shell:run-written",
+                                        "runs %s, which the agent wrote in this session" % hit[0].replace("\\", "/")))
+                if RANK[level] > RANK[d.decision]:
+                    d.decision, d.rule = level, "shell:run-written"
 
     @staticmethod
     def _deny(d, rule, detail):
@@ -234,7 +269,10 @@ class Guard:
         with self.lock:
             d = self.evaluate(tool, args, ctx)
             if d.decision != "deny":
-                self.state.add(str(ctx.get("session") or "default"), d.tool, time.time())
+                session = str(ctx.get("session") or "default")
+                self.state.add(session, d.tool, time.time())
+                if d.writes_to:
+                    self.state.add_writes(session, list(dict.fromkeys(d.writes_to)), time.time())
         self.record_call(d, args, ctx)
         return d
 

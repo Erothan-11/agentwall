@@ -85,6 +85,8 @@ Native tools keep the agent's name (`Bash`, `Read`, `WebFetch`, `run_shell_comma
 | `ask_commands`, `deny_commands` | | programs that ask or are refused |
 | `chaining`, `pipes` | `allow` | `;` `&&` `\|\|` and `\|` |
 | `subshell` | `ask` | `$( )`, backticks, `<( )`, `( )`, `sh -c`, `eval` (their contents are checked too) |
+| `inline_code` | `ask` | `python -c`, `node -e`, `perl -e` and the like: an allowed interpreter would otherwise run any code it is handed |
+| `run_written` | `ask` | running a file the agent wrote in the same session (with a write tool or a `>` redirect), as a program or with a shell or interpreter: writing `del.py` and running `python del.py` is the same as running the code directly |
 | `redirect` | `ask` | output redirection to a file (`/dev/null` and `2>&1` excluded) |
 | `background` | `ask` | `&` |
 | `unparsable` | `deny` | unbalanced quotes or substitutions, nesting deeper than 4 |

@@ -44,7 +44,7 @@ ALERT_KEYS = ("ntfy", "ntfy_token", "webhook", "mail_to", "mail_from", "smtp_hos
               "smtp_password_env", "smtp_starttls", "on", "min_interval", "max_per_hour", "timeout")
 PROFILE_KEYS = ("description", "inherit", "default", "allow", "ask", "deny", "max_arg_bytes", "secrets", "budget",
                 "rate", "roots", "read_roots", "deny_paths", "sensitive", "sensitive_off", "outside_roots",
-                "commands", "ask_commands", "deny_commands", "chaining", "pipes", "subshell", "redirect",
+                "commands", "ask_commands", "deny_commands", "chaining", "pipes", "subshell", "inline_code", "run_written", "redirect",
                 "background", "unparsable", "privilege", "shell_patterns_off", "shell_paths", "url_allow",
                 "url_ask", "url_deny", "url_private", "url_default", "url_schemes")
 PROFILE_PREFIX_KEYS = ("shell_pattern.",)
@@ -222,7 +222,7 @@ class Profile:
         self.commands, self.ask_commands = lists["commands"], lists["ask_commands"]
         self.deny_commands = lists["deny_commands"]
         self.shell = {k: self._level(g, k, d) for k, d in (("chaining", "allow"), ("pipes", "allow"),
-                                                          ("subshell", "ask"), ("redirect", "ask"),
+                                                          ("subshell", "ask"), ("inline_code", "ask"), ("run_written", "ask"), ("redirect", "ask"),
                                                           ("background", "ask"), ("unparsable", "deny"),
                                                           ("privilege", "deny"))}
         self.shell_patterns_off = set(lists["shell_patterns_off"])
@@ -269,6 +269,8 @@ class Decision:
         self.reasons = reasons or []
         self.updated_args = updated_args
         self.secrets = []          # [{"kind", "redacted", "digest"}], never the value
+        self.writes_to = []        # files this call writes (resolved), remembered by the engine
+        self.runs = []             # files this call runs as a script or program (resolved)
 
     @property
     def allowed(self):
@@ -643,6 +645,8 @@ class _ArgChecker:
             return
         name, lexical, real = self.sensitive_hit(raw)
         shown = _fwd(raw)[:160]
+        if self.writes and via in ("path", "patch"):
+            self.d.writes_to.append(os.path.normcase(real))
         if name:
             self.add(self.p.sensitive, "path:sensitive:%s" % name, "%s %s" % (via, shown))
         for root in self._roots(self.p.deny_paths):
@@ -660,6 +664,26 @@ class _ArgChecker:
                 why = "resolves outside the roots" if any(_inside(lexical, r) for r in rr) else "is outside the roots"
                 self.add(self.p.outside_roots, "path:outside-roots", "%s %s %s (%s)" % (
                     via, shown, why, _fwd(real)[:160]))
+
+    def files_touched(self, a):
+        """Remember what a command writes (redirects) and which files it runs, so that running a
+        script the agent itself just wrote can be stopped (run_written)."""
+        for r in a.redirects:
+            if r and "__SUBST__" not in r and r.lower() not in ("/dev/null", "nul", "/dev/stderr", "/dev/stdout") \
+                    and not r.startswith("&"):
+                self.d.writes_to.append(os.path.normcase(self._forms(r)[1]))
+        runners = self.sig.shells | self.sig.interpreters
+        for c in a.commands:
+            argv = c["argv"]
+            if not argv:
+                continue
+            targets = []
+            if "/" in argv[0] or "\\" in argv[0]:
+                targets.append(argv[0])
+            if c["program"] in runners:
+                targets += [w for w in argv[1:] if w and not w.startswith("-") and "__SUBST__" not in w]
+            for t in targets:
+                self.d.runs.append(os.path.normcase(self._forms(t)[1]))
 
     # --- URLs ----------------------------------------------------------------
 
@@ -733,6 +757,8 @@ class _ArgChecker:
                 self.add(p.shell["privilege"], "shell:privilege", detail)
             elif name in ("shell-c", "eval"):
                 self.add(p.shell["subshell"], "shell:%s" % name, detail)
+            elif name == "inline-code":
+                self.add(p.shell["inline_code"], "shell:inline-code", "%s runs code given on the command line" % detail)
             elif name == "env-override":
                 self.add("ask", "shell:env-override", detail)
         for name, level, rx in self.sig.shell_patterns:
@@ -765,5 +791,6 @@ class _ArgChecker:
             if "__SUBST__" in w:
                 continue
             self.path(w, "shell-word")
+        self.files_touched(a)
         for u in a.urls:
             self.url(u)
