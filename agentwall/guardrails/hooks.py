@@ -11,8 +11,9 @@ Claude Code (PreToolUse, PostToolUse)
   out  {"hookSpecificOutput": {"hookEventName": "PreToolUse",
         "permissionDecision": "deny"|"ask"|"allow",
         "permissionDecisionReason": "...", "updatedInput": {...}}}
-       PostToolUse: "decision": "block" with "reason", and
-       hookSpecificOutput.additionalContext
+       PostToolUse: hookSpecificOutput.additionalContext (warn), or top-level
+       "decision": "block" with "reason" (block), plus
+       hookSpecificOutput.updatedMCPToolOutput replacing an MCP tool's result
 Codex (PreToolUse, PostToolUse)
   the same shape; "ask" is parsed but not supported, so ask becomes deny
 Gemini CLI (BeforeTool, AfterTool)
@@ -84,7 +85,7 @@ def pre_output(agent, d, explicit_allow=False):
     return {"hookSpecificOutput": out}
 
 
-def post_output(agent, flags, mode, tool):
+def post_output(agent, flags, mode, tool, raw=""):
     inj = [f for f in flags if f.startswith(("injection:", "hidden-unicode"))]
     if not inj or mode == "flag":
         return None
@@ -94,10 +95,14 @@ def post_output(agent, flags, mode, tool):
         if mode == "block":
             return {"decision": "deny", "reason": text}
         return {"hookSpecificOutput": {"hookEventName": "AfterTool", "additionalContext": text}}
-    out = {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}}
-    if mode == "block":
-        out["decision"] = "block"
-        out["reason"] = text
+    if mode != "block":
+        return {"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": text}}
+    out = {"decision": "block", "reason": text}
+    if agent == "claude" and str(raw).startswith("mcp__"):
+        # Claude Code shows the original result next to the reason unless the hook replaces it;
+        # for MCP tools a list of content blocks is a valid replacement.
+        out["hookSpecificOutput"] = {"hookEventName": "PostToolUse", "updatedMCPToolOutput": [
+            {"type": "text", "text": "[result withheld by agentwall guardrails] " + text}]}
     return out
 
 
@@ -117,7 +122,7 @@ def handle(agent, data, guard, profile=None, explicit_allow=False, agent_label=N
         if isinstance(resp, dict) and resp.get("error"):
             err = resp.get("error")
         flags = guard.result(tool, resp, ctx, error=err)
-        return post_output(agent, flags, guard.policy.on_injection, tool), 0, ""
+        return post_output(agent, flags, guard.policy.on_injection, tool, raw), 0, ""
     if event and event not in PRE:
         return None, 0, ""          # an event this adapter does not judge
     d = guard.check(raw if tool == canonical(raw) else tool, args, ctx)
@@ -136,4 +141,6 @@ def fail_output(agent, data, message, fail_open=False):
 
 
 def dumps(obj):
-    return json.dumps(obj, ensure_ascii=False)
+    # ASCII with \u escapes: a Windows stdout writes the console code page
+    # (cp1252 ...), which the agent would read as broken UTF-8.
+    return json.dumps(obj, ensure_ascii=True)

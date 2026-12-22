@@ -196,13 +196,17 @@ The client is pointed at `http://127.0.0.1:8765/`. POST bodies are checked as ab
 - PreToolUse input: `session_id`, `cwd`, `tool_name`, `tool_input`, `tool_use_id`. A `deny` or `ask` is printed as `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny"|"ask", "permissionDecisionReason": "..."}}`; Claude shows the reason to the model (deny) or to the person (ask).
 - An `allow` prints nothing, so Claude Code's own permission rules and prompts still apply. `--explicit-allow` prints `"permissionDecision": "allow"`, which skips Claude Code's prompt: use it only if the policy is meant to replace those prompts.
 - With `secrets = redact`, the call is sent back as `ask` with `updatedInput` holding the redacted arguments, so a person sees what will run.
-- PostToolUse input adds `tool_response`. Flags are recorded; with `on_injection = warn` the hook adds `hookSpecificOutput.additionalContext` telling the model to treat the result as data, with `block` also `"decision": "block"` and a `reason` (the tool has already run; this only changes what the model is told).
+- PostToolUse input adds `tool_response`. Flags are recorded; with `on_injection = warn` the hook adds `hookSpecificOutput.additionalContext` telling the model to treat the result as data. With `block` it prints a top-level `"decision": "block"` and a `reason`, and for MCP tools (`mcp__...`) also `hookSpecificOutput.updatedMCPToolOutput`, so the model gets `[result withheld by agentwall guardrails]` instead of the result. For built-in tools Claude Code still shows the original output next to the reason (a replacement must match each tool's output shape). The tool has already run either way.
+- Claude Code loads deferred tool schemas through `ToolSearch`; allow it in profiles whose `default` is not `allow`, or MCP tools cannot be loaded in headless runs.
+- Output is ASCII JSON (`\u` escapes), so a Windows console code page cannot corrupt it.
 - Errors fail closed: an unreadable policy, bad input or any internal error prints a deny with the error as the reason. `--fail-open` prints nothing instead (the call goes to Claude Code's normal checks). The exit code is 0 whenever JSON was printed.
 - The rate and budget state is the `state` sqlite file, shared by the hook processes of all sessions (keyed by `session_id`).
 
 ### Codex and Gemini CLI
 
-`hook codex` answers in the same shape for Codex's PreToolUse and PostToolUse hooks (`hooks.json` or `[hooks]` in `config.toml`; project hooks only run in a trusted project). Codex parses `permissionDecision: "ask"` but does not support it, so an `ask` is turned into a deny with "needs a person's confirmation" in the reason. PostToolUse uses `"decision": "block"` with a `reason`.
+`hook codex` answers in the same shape for Codex's PreToolUse and PostToolUse hooks (`hooks.json` or `[hooks]` in `config.toml`; project hooks only run in a trusted project, and every non-managed hook needs its hash trusted with `/hooks`). Codex parses `permissionDecision: "ask"` but does not support it, so an `ask` is turned into a deny with "needs a person's confirmation" in the reason. PostToolUse uses `"decision": "block"` with a `reason`. Codex's `apply_patch` carries its paths in the patch (`*** Add File:`, `*** Update File:`, `*** Delete File:`, `*** Move to:`); those headers are checked like path arguments. On Windows Codex runs shell commands in Windows PowerShell, so the commands are cmdlets (`Get-Content ...`): list the cmdlets a profile may run in `commands`, and remember the shell analysis follows POSIX grammar.
+
+For a one-off test without trusting anything persistently, hooks can be passed on the command line: `codex exec -c 'hooks.PreToolUse=[{matcher="*",hooks=[{type="command",command="python3 -m agentwall guardrails hook codex --policy P"}]}]' --dangerously-bypass-hook-trust ...` (only for hooks you wrote yourself).
 
 ```json
 {"hooks": {"PreToolUse": [{"matcher": ".*", "hooks": [{"type": "command",
@@ -216,7 +220,7 @@ The client is pointed at `http://127.0.0.1:8765/`. POST bodies are checked as ab
   "command": "python3 -m agentwall guardrails hook gemini --policy /etc/agentwall/guardrails.ini", "timeout": 30000}]}]}}
 ```
 
-The Codex and Gemini adapters follow the vendors' documentation; they were tested against recorded input shapes, not against the CLIs themselves.
+The Claude Code and Codex adapters were run against the CLIs themselves ([field-tests.md](field-tests.md)); the Gemini adapter follows the vendor's documentation and recorded input shapes only.
 
 ### Python API
 
@@ -291,7 +295,7 @@ Keys: `tool`, `args`, `expect` (a decision or a list of them), optional `rule` (
 
 Hook formats were taken from the vendors' references, read on 2026-12-22:
 
-- Claude Code hooks reference, <https://code.claude.com/docs/en/hooks>: input fields, `hookSpecificOutput.permissionDecision` (`allow`, `deny`, `ask`, `defer`), `permissionDecisionReason`, `updatedInput`, PostToolUse `decision`/`reason`/`additionalContext`, exit code 2, `mcp__<server>__<tool>` names. The page lists PostToolUse `decision` and `reason` without saying whether they sit at the top level or inside `hookSpecificOutput`; the hook prints them at the top level (the older documented form) and puts `additionalContext` in `hookSpecificOutput`.
+- Claude Code hooks reference, <https://code.claude.com/docs/en/hooks>: input fields, `hookSpecificOutput.permissionDecision` (`allow`, `deny`, `ask`, `defer`), `permissionDecisionReason`, `updatedInput`, PostToolUse `decision`/`reason`/`additionalContext`, exit code 2, `mcp__<server>__<tool>` names. The JSON output section lists PostToolUse among the events with a top-level `decision` (`"block"`, with `reason`); `additionalContext`, `updatedToolOutput` and `updatedMCPToolOutput` go in `hookSpecificOutput`. Checked against Claude Code 2.1.354 on 2026-12-22: both are applied.
 - Codex hooks, <https://learn.chatgpt.com/docs/hooks> (redirected from developers.openai.com/codex/hooks): same PreToolUse output shape, `ask` "parsed but not supported yet", `{"decision": "block", "reason"}` for PostToolUse, `mcp__server__tool` names, `hooks.json` and `[hooks]` in `config.toml`.
 - Gemini CLI hooks reference, <https://geminicli.com/docs/hooks/reference.md>: BeforeTool/AfterTool input (`tool_name`, `tool_input`, `tool_response` with `llmContent`, `mcp_context`), `decision` `allow`/`deny` and `reason`, `hookSpecificOutput.additionalContext`, exit code 2, `mcp_<server>_<tool>` names.
 - MCP transports, <https://modelcontextprotocol.io/specification/2025-11-25/basic/transports>: newline-delimited stdio messages, streamable HTTP POST/GET/DELETE, JSON and SSE responses, `MCP-Session-Id`, `MCP-Protocol-Version`, Origin validation with 403.
@@ -306,4 +310,5 @@ Hook formats were taken from the vendors' references, read on 2026-12-22:
 - Injection scanning of results reuses mcp-audit's text patterns: a reworded instruction passes and some legitimate text is flagged. It flags; it does not make a result safe.
 - The stdio proxy cannot ask a person (MCP elicitation is not used), so `ask` becomes deny or allow there. The HTTP proxy does not resume SSE streams by itself (`Last-Event-ID` is forwarded to the upstream) and does not inspect server-initiated requests.
 - Rate and budget state for the hooks is a local sqlite file; it is per machine, not per fleet.
-- Tested on Windows and Linux with Python fake servers and recorded hook inputs; the proxies and hooks were not run against Claude Code, Codex, Gemini CLI or third-party MCP servers as part of the test suite.
+- The test suite uses Python fake servers and recorded hook inputs. The hooks were also run against Claude Code 2.1.354 and Codex 0.179.0, and the proxies against the reference filesystem and everything MCP servers ([field-tests.md](field-tests.md)); Gemini CLI was not. Interactive `ask` prompts were not exercised (headless runs only).
+- The proxy does not scan the descriptions in `tools/list` responses; a poisoned description passes to the client. Audit them with `mcp-audit scan --tools` on an export.

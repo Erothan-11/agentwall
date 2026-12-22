@@ -252,7 +252,7 @@ The audit log is usually readable by root only, and `/proc` shows other users' c
 ## Limits
 
 - **A detector.** Everything is after the fact: a recon burst is seen when it ends or at the next scan, and a honeytoken read is seen after the file was read. Nothing is blocked or killed.
-- **Not checked live yet.** Live auditd and inotify were not exercised in this repository's test runs, which use a sample audit log, fake `/proc` trees and the polling path. The inotify test runs only on Linux.
+- **auditd not checked live yet.** The test suite uses a sample audit log, fake `/proc` trees and the polling path (the inotify test runs only on Linux). `honey watch --mode inotify` was run live under WSL: a quick read and a slow reader were both reported, the slow one with its process ([field-tests.md](field-tests.md)). auditd was not available there.
 - **Root defeats it.** An attacker with root can stop auditd, edit the logs, read the manifest and avoid the planted paths. Ship the audit log and the events off the host (remote syslog, `audisp-remote`) if that matters. The manifest lists the decoys, so keep it readable by root only (it is created with mode 600).
 - **Short processes in /proc.** A scan sees only what is running at that moment. A one-shot `claude -p ... --dangerously-skip-permissions` from cron is caught by the audit log, not by `/proc`.
 - **Evasion.** Renaming a binary, wrapping it in a script or calling the API directly with `curl` avoids the CLI signatures. Egress through a proxy, DoH or a VPN avoids the DNS and socket checks. Commands run inside one interpreter (a Python agent calling `os.listdir` and `open` instead of `ls` and `cat`) produce no EXECVE records. The honeytokens still see the reads of those agents.

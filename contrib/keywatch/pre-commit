@@ -8,13 +8,24 @@
 #   ln -s /opt/agentwall/contrib/keywatch/pre-commit .git/hooks/pre-commit
 #
 # (a link, so the script finds its agentwall checkout), or call it from an
-# existing hook with AGENTWALL set to the checkout. Set KEYWATCH_BASELINE to a baseline file of
+# existing hook with AGENTWALL set to the checkout (on Windows, where
+# 'ln -s' usually copies, always set AGENTWALL). Set KEYWATCH_BASELINE to a baseline file of
 # accepted findings. Only redacted keys are printed. To accept a line on
 # purpose, add a 'keywatch:allow' comment to it.
 
 here=$(dirname "$(readlink -f "$0" 2>/dev/null || echo "$0")")
 AGENTWALL=${AGENTWALL:-$(cd "$here/../.." && pwd)}
-PYTHON=${PYTHON:-python3}
+if [ ! -f "$AGENTWALL/agentwall/__init__.py" ]; then
+    # Git for Windows' 'ln -s' copies the file unless symlinks are enabled, so the
+    # checkout cannot be found from the hook's own path: name it.
+    echo "keywatch: no agentwall checkout at $AGENTWALL. Set AGENTWALL to it (for example a .git/hooks/pre-commit"
+    echo "with: AGENTWALL=/opt/agentwall exec /opt/agentwall/contrib/keywatch/pre-commit). Commit not made."
+    exit 2
+fi
+if [ -z "$PYTHON" ]; then
+    PYTHON=python3
+    command -v python3 >/dev/null 2>&1 || PYTHON=python
+fi
 set -- scan --staged --no-alert --fail-on medium
 if [ -n "$KEYWATCH_BASELINE" ]; then
     set -- "$@" --baseline "$KEYWATCH_BASELINE"
