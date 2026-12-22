@@ -216,17 +216,35 @@ def ssh(c, info):
     pkt = c.read(n)
     pad = pkt[0]
     payload = pkt[1:n - pad]
-    if not payload or payload[0] != 20:
+    k = parse_kexinit(payload)
+    if k is None:
         return
+    info["kex"] = k["kex"][:512]
+    info["hostkey"] = k["hostkey"][:512]
+    info["hassh"] = k["hassh"]
+
+
+KEXINIT_LISTS = ("kex", "hostkey", "enc_cs", "enc_sc", "mac_cs", "mac_sc", "comp_cs", "comp_sc",
+                 "lang_cs", "lang_sc")
+
+
+def parse_kexinit(payload):
+    """The name lists of an SSH_MSG_KEXINIT payload and its HASSH, or None.
+
+    HASSH is the MD5 of the client's kex;encryption;mac;compression lists
+    (client to server), the fingerprint used by Salesforce's HASSH tools.
+    Also used by the decoy SSH server (agentwall.decoys.ssh).
+    """
+    if not payload or payload[0] != 20 or len(payload) < 17:
+        return None
     off = 17
-    lists = []
-    for _ in range(10):
-        s, off = _namelist(payload, off)
-        lists.append(s)
-    info["kex"] = lists[0][:512]
-    info["hostkey"] = lists[1][:512]
-    hassh_src = ";".join((lists[0], lists[2], lists[4], lists[6]))
-    info["hassh"] = hashlib.md5(hassh_src.encode("ascii")).hexdigest()
+    out = {}
+    for name in KEXINIT_LISTS:
+        out[name], off = _namelist(payload, off)
+    out["first_kex_follows"] = bool(payload[off]) if off < len(payload) else False
+    src = ";".join((out["kex"], out["enc_cs"], out["mac_cs"], out["comp_cs"]))
+    out["hassh"] = hashlib.md5(src.encode("ascii")).hexdigest()
+    return out
 
 
 PROTOCOLS = {"postgres": postgres, "mysql": mysql, "redis": redis, "ssh": ssh}

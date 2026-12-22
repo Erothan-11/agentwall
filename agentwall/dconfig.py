@@ -36,6 +36,8 @@ KNOWN = {
 
 
 class Config:
+    known = KNOWN       # sections and keys allowed; subclasses (decoys) bring their own
+
     def __init__(self, path=None, text=None):
         self.path = path
         self.cp = configparser.ConfigParser(interpolation=None, inline_comment_prefixes=None)
@@ -47,11 +49,11 @@ class Config:
                 self.cp.read_file(f)
         problems = []
         for s in self.cp.sections():
-            if s not in KNOWN:
+            if s not in self.known:
                 problems.append("unknown section [%s]" % s)
                 continue
             for k in self.cp[s]:
-                if k not in KNOWN[s]:
+                if k not in self.known[s]:
                     problems.append("unknown key %r in [%s]" % (k, s))
         if problems:
             raise ValueError("%s: %s" % (path or "config", "; ".join(problems)))
