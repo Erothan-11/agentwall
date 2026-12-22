@@ -84,7 +84,7 @@ The `|| test $? -eq 1` lets the upload run when there are findings. Leave it out
 
 ### Pre-commit
 
-- Plain git hook: link [contrib/keywatch/pre-commit](../contrib/keywatch/pre-commit) to `.git/hooks/pre-commit` in each repository (`ln -s /opt/agentwall/contrib/keywatch/pre-commit .git/hooks/pre-commit`). It scans the staged changes and refuses the commit when they add a key at medium or above. `KEYWATCH_BASELINE` names a baseline file and `PYTHON` the interpreter.
+- Plain git hook: link [contrib/keywatch/pre-commit](../contrib/keywatch/pre-commit) to `.git/hooks/pre-commit` in each repository (`ln -s /opt/agentwall/contrib/keywatch/pre-commit .git/hooks/pre-commit`). It scans the staged changes and refuses the commit when they add a key at medium or above. `KEYWATCH_BASELINE` names a baseline file and `PYTHON` the interpreter. On Windows, Git Bash's `ln -s` makes a copy unless symlinks are enabled, and a copy cannot find its checkout: write a two-line `.git/hooks/pre-commit` instead (`#!/bin/sh` and `AGENTWALL=/c/tools/agentwall exec /c/tools/agentwall/contrib/keywatch/pre-commit "$@"`). Without a checkout the hook refuses the commit with exit 2 and says so. `PYTHON` defaults to `python3`, or `python` when there is no `python3`.
 - [pre-commit](https://pre-commit.com) framework: this repository has a `.pre-commit-hooks.yaml` with the hook id `agentwall-keywatch`.
 
 A hook runs on the developer's machine and can be skipped with `git commit --no-verify`. Run the same scan in CI as well.
