@@ -151,8 +151,9 @@ def _headline(f):
         return "%s %s (%s, %s)%s" % (f["name"], f.get("change", "read"), f["path"], f.get("how", ""),
                                      (" by " + who) if who else "")
     if k == "enum":
+        user = f["user"] if not f.get("other_users") else "%s (also %s)" % (f["user"], ", ".join(f["other_users"]))
         return "%s user %s auid %s, %d commands in %.0fs, %s - %s" % (
-            f["key"], f["user"], f["auid"] or "-", f["details"]["commands"], f["last"] - f["first"],
+            f["key"], user, f["auid"] or "-", f["details"]["commands"], f["last"] - f["first"],
             _when(f["first"]), _when(f["last"]))
     if k == "agent-exec":
         par = f.get("parent") or {}

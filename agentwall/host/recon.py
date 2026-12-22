@@ -307,10 +307,17 @@ def analyse(execs, cfg, sigs):
         window = items[i:j + 1]
         first = window[0][0]
         parent = by_pid.get((first.node, first.ppid))
+        # the user who ran most of the burst: a login session starts with root's MOTD scripts
+        counts = {}
+        for e, _c, _l in window:
+            counts[(e.user, e.uid)] = counts.get((e.user, e.uid), 0) + 1
+        main_user, main_uid = max(counts, key=lambda k: (counts[k], k == (first.user, first.uid)))
+        others = sorted(set(str(u) for u, _uid in counts if u != main_user and u is not None))
         findings.append({
             "kind": "enum", "type": "host-enum", "score": sc, "level": cfg.level(sc),
             "key": "%s:%s" % (key[0], ":".join(str(x) for x in key[1:] if x)),
-            "source": first.source, "user": first.user, "uid": first.uid, "auid": first.auid, "ses": first.ses,
+            "source": first.source, "user": main_user, "uid": main_uid, "other_users": others or None,
+            "auid": first.auid, "ses": first.ses,
             "tty": first.tty, "node": first.node, "ppid": first.ppid,
             "parent": {"comm": parent.comm, "exe": parent.exe} if parent else None,
             "first": first.ts, "last": window[-1][0].ts, "signals": [{"name": n, "points": p, "detail": d}

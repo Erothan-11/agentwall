@@ -174,6 +174,18 @@ class TestRecon(TempDir):
         fs = recon.analyse(execs, self.cfg, SIGS)
         self.assertTrue(all(f["level"] != "high" for f in fs), [(f["score"], f["signals"]) for f in fs])
 
+    def test_burst_names_the_user_who_ran_most_of_it(self):
+        # field test: a login session starts with root's MOTD scripts, then the user's burst
+        motd = [["uname", "-o"], ["uname", "-r"], ["id", "-u"]]
+        execs = [recon.Exec(1000 + i * 0.01, a, "auditd", pid=10 + i, ppid=5, uid="0", auid="1000", ses="10",
+                            user="root") for i, a in enumerate(motd)]
+        execs += [recon.Exec(1000.1 + i * 0.01, a, "auditd", pid=100 + i, ppid=50, uid="1000", auid="1000",
+                             ses="10", user="ubuntu") for i, a in enumerate(sample.BURST)]
+        fs = recon.analyse(execs, self.cfg, SIGS)
+        self.assertEqual(len(fs), 1)
+        self.assertEqual((fs[0]["user"], fs[0]["uid"]), ("ubuntu", "1000"))
+        self.assertIn(fs[0]["other_users"], (None, ["root"]))
+
     def test_wrappers_and_pipelines(self):
         self.assertEqual(recon.classify(["sudo", "-u", "www-data", "id"], SIGS)[0], "identity")
         self.assertEqual(recon.classify(["sudo", "-l"], SIGS)[0], "privesc")
