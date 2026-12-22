@@ -1,7 +1,7 @@
 # Copyright (c) 2026 Fran Rudes (@Erothan-11)
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Command line interface: agentwall detect | update-ranges | signatures | policy | traps | canary | respond |
-exposure | vpatch | guard | host | backup | mcp-audit | keywatch | netwatch | decoys."""
+exposure | vpatch | guard | host | backup | mcp-audit | keywatch | netwatch | decoys | guardrails."""
 
 import argparse
 import os
@@ -14,6 +14,7 @@ from .canary import cli as canarycli
 from .decoys import cli as decoyscli
 from .exposure import cli as exposurecli
 from .guard import cli as guardcli
+from .guardrails import cli as guardrailscli
 from .host import cli as hostcli
 from .mcpaudit import cli as mcpauditcli
 from .keywatch import cli as keywatchcli
@@ -94,6 +95,7 @@ def build_parser():
     p.keywatch_parser = keywatchcli.add_parser(sub)
     p.netwatch_parser = netwatchcli.add_parser(sub)
     p.decoys_parser = decoyscli.add_parser(sub)
+    p.guardrails_parser = guardrailscli.add_parser(sub)
     return p
 
 
@@ -222,6 +224,8 @@ def main(argv=None):
             return netwatchcli.run(args, parser.netwatch_parser)
         if args.command == "decoys":
             return decoyscli.run(args, parser.decoys_parser)
+        if args.command == "guardrails":
+            return guardrailscli.run(args, parser.guardrails_parser)
         return cmd_signatures(args)
     except (OSError, ValueError) as e:
         _err(e)
