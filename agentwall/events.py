@@ -7,7 +7,7 @@ same fields, so one reader handles them all:
 
     ts        ISO 8601 UTC time with milliseconds
     source    "traps", "canary", "exposure", "vpatch", "guard", "host", "backup",
-              "mcp-audit", "keywatch", "netwatch", "decoys" or "egress"
+              "mcp-audit", "keywatch", "netwatch", "decoys", "guardrails" or "egress"
     type      what happened: trap, maze, ack, asset, form, challenge-issued,
               challenge-passed, challenge-failed, tarpit, canary-http,
               canary-dns, canary-tcp, mcp-call; exposure-finding (a file or
@@ -110,6 +110,13 @@ SCORES.update({"decoy-" + k: 80 for k in DECOY_KINDS})
 SIGNALS.update({"decoy-" + k: "decoy" for k in DECOY_KINDS})
 SCORES["decoy-ack"] = 90
 SIGNALS["decoy-ack"] = "shibboleth"
+# guardrails (phase 10): an agent you run had a tool call refused or sent
+# for confirmation, a tool result looked like injected instructions, or the
+# audit log was found changed. Source "guardrails", no client, score 0,
+# the tool in 'tool' (docs/guardrails.md).
+GUARDRAIL_KINDS = ("deny", "ask", "injection", "tamper")
+SCORES.update({"guardrail-" + k: 0 for k in GUARDRAIL_KINDS})
+SIGNALS.update({"guardrail-" + k: "guardrails" for k in GUARDRAIL_KINDS})
 # egress (phase 10): one record per request through the egress proxy, source
 # "egress", the agent's address in 'client', the destination in 'host',
 # profile, decision, reason and byte counts in evidence. egress-ssrf: a
