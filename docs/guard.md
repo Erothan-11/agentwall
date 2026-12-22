@@ -194,7 +194,7 @@ Every respond rail still applies. `guard` is not in the default `high_confidence
 
 ```ini
 [safety]
-high_confidence = canary shibboleth trap guard guard-net
+high_confidence = canary shibboleth trap decoy guard guard-net
 ```
 
 Even then, the rest of the rails apply:

@@ -24,6 +24,8 @@ Next to the score, each client collects signals with their evidence:
   guard-net   the same for its /24 or /48 (network subjects only)
   netwatch    a scan or sweep from this address that netwatch marked actionable
   honeypot    the same for a Cowrie or OpenCanary interaction
+  decoy       it talked to a decoy service (phase 9); high for interactions
+              such as a login attempt or an MCP tool call
 
 Memory is bounded: clients and networks live in LRU tables with a maximum
 size, and each window keeps at most max_window_requests requests.
@@ -578,12 +580,33 @@ class Engine:
             self.issued[ev["id"]] = client
             if len(self.issued) > self.issued.maxsize:
                 self.issued.popitem(last=False)
+        if ev.get("source") == "decoys":
+            for tid in (ev.get("id"), (ev.get("evidence") or {}).get("canary_id")):
+                if tid:
+                    self.issued[tid] = client
+            while len(self.issued) > self.issued.maxsize:
+                self.issued.popitem(last=False)
         c = self.clients.get_or_create(client, lambda: Subject(client))
         c.last_seen = max(c.last_seen, t)
         ref = "%s %s %s" % (ev.get("ts"), ev.get("source"), etype)
         if ev.get("source") == "traps" and etype in shibboleth.TRAP_TYPES + ("ack", "asset"):
             c.trap_events.append(ev)
             self._classify(c, t, ref)
+            out.append(c)
+        elif ev.get("source") == "decoys" and str(etype).startswith("decoy-"):
+            evd = ev.get("evidence") or {}
+            if etype == "decoy-ack":
+                c.signals["shibboleth"] = Signal("shibboleth", 90, "followed the agent notice of the %s decoy"
+                                                 % (evd.get("notice_decoy") or ev.get("decoy") or "-"),
+                                                 high=True, ts=t, refs=[ref])
+            else:
+                prev = c.signals.get("decoy")
+                points = max(0, min(100, int(ev.get("score") or 0)))
+                high = bool(evd.get("high"))
+                if prev is None or points >= prev.points or (high and not prev.high):
+                    c.signals["decoy"] = Signal("decoy", max(points, prev.points if prev else 0),
+                                                "%s decoy: %s" % (ev.get("decoy") or "-", _decoy_what(ev)),
+                                                high=high or bool(prev and prev.high), ts=t, refs=[ref])
             out.append(c)
         elif ev.get("source") == "canary":
             ev_ = ev.get("evidence") or {}
@@ -706,6 +729,11 @@ class Engine:
                 "evicted_clients": self.clients.evicted, "evicted_networks": self.networks.evicted,
                 "requests": self.counts["requests"], "events": self.counts["events"],
                 "scores": self.counts["scores"]}
+
+
+def _decoy_what(ev):
+    from ..decoys.report import _what
+    return _what(ev)
 
 
 def _fmt_window(seconds):

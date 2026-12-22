@@ -46,6 +46,7 @@ canary.jsonl ┘  (tail -F)         └─ phase 2 policy per request           
 | `guard-net` | the same for a /24 or /48 | when the finding is high and `guard-net` is added to `high_confidence` |
 | `netwatch` | a scan or sweep from the address that `netwatch` marked actionable (off by default, never for OT), see [netwatch.md](netwatch.md#acting-on-internal-sources) | when the finding is high and `netwatch` is added to `high_confidence` |
 | `honeypot` | the same for a Cowrie or OpenCanary interaction | when the finding is high and `honeypot` is added to `high_confidence` |
+| `decoy` | the client talked to a decoy service (`agentwall decoys serve`), see [decoys.md](decoys.md#with-respond); a decoy notice followed counts as `shibboleth` | when the interaction is high (login attempt, MCP tool call, NTLM logon, Modbus write or scan) |
 | `bait` | `bait_min_paths` distinct bait paths (`/.env`, `/.git/config` ...) in the window | no |
 | `spoofed` | the client claims a bot identity from an address outside that operator's ranges | no |
 | `policy` | at least `policy_min_denied` requests were denied or rate limited by explicit policy rules | no |
@@ -77,7 +78,7 @@ Some events are never acted on:
 All rails are on by default. Each refusal is stored as a decision, so `respond explain` shows why an address was not banned.
 
 1. **Report-only first.** `mode = report-only` records what would happen and applies nothing. `respond bans` lists those bans with mode `report`. Switch to `enforce` once a week of them looks right.
-2. **Minimum evidence.** A ban needs `min_signals` (2) different signals, or one high-confidence signal whose own confidence is high. The high-confidence signals are set by `high_confidence = canary shibboleth trap`. A high score alone is not enough.
+2. **Minimum evidence.** A ban needs `min_signals` (2) different signals, or one high-confidence signal whose own confidence is high. The high-confidence signals are set by `high_confidence = canary shibboleth trap decoy`. A high score alone is not enough.
 3. **Width.** Networks wider than /24 (IPv4) or /48 (IPv6) are never banned unless `allow_wide = yes`. A manual ban needs `--force`.
 4. **Allowlist.** Never banned: anything in `allowlist` or `allowlist_file`, the addresses of this host (`allow_own_addresses`), and the private ranges (RFC 1918, CGNAT, loopback, link-local, ULA, multicast) unless `allow_private = yes`. A network ban that would cover an allowlisted address is refused as well.
 5. **Verified identities.** A verified bot, or any address inside a published bot range, is never banned. A client whose reverse DNS check is still running cannot be banned yet.
@@ -204,7 +205,7 @@ $ python3 -m agentwall respond replay examples/sample-access.log --events exampl
       --policy policies/example.ini --cache-dir examples/range-cache -c examples/respond.ini
 agentwall respond replay 0.1.0
   4661 requests, 20 events, 2026-12-13T23:00:56Z -> 2026-12-14T22:55:54Z; engine 32962 lines/s
-  rules: examples/respond.ini; min_signals 2, high-confidence canary shibboleth trap, ladder 1h 6h 1d 1w
+  rules: examples/respond.ini; min_signals 2, high-confidence canary shibboleth trap decoy, ladder 1h 6h 1d 1w
 
 Would have been applied
   time      target         action  ttl  rule        signals                 requests  humans  evidence

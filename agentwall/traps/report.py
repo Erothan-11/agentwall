@@ -166,7 +166,7 @@ def render_json(res, out):
 # --- Signals for detect and policy simulate ---------------------------------
 
 def score_signals(evs, weights):
-    """{client: [{"signal", "points", "detail"}]} from trap and canary events."""
+    """{client: [{"signal", "points", "detail"}]} from trap, canary and decoy events."""
     by_issuer, _ = token_uses(evs)
     out = {}
     traps = [e for e in evs if e.get("source") == "traps"]
@@ -201,4 +201,16 @@ def score_signals(evs, weights):
                 if pts > 0:
                     out[e["client"]].append({"signal": "canary", "points": round(pts, 1),
                                              "detail": "used canary token %s" % e.get("token", "-")})
+    for e in evs:
+        if e.get("source") == "decoys" and e.get("client") and str(e.get("type", "")).startswith("decoy-"):
+            sigs = out.setdefault(e["client"], [])
+            name = "shibboleth" if e["type"] == "decoy-ack" else "decoy"
+            if any(s["signal"] == name for s in sigs):
+                continue
+            high = bool((e.get("evidence") or {}).get("high"))
+            pts = weights.get(name, 40) if name == "shibboleth" else \
+                weights.get("canary", 100) if high else weights.get("trap", 50)
+            if pts > 0:
+                sigs.append({"signal": name, "points": round(pts, 1),
+                             "detail": "talked to the %s decoy (%s)" % (e.get("decoy") or "-", e["type"])})
     return {k: v for k, v in out.items() if v}
