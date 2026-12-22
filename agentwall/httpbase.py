@@ -11,6 +11,7 @@ HTTP/1.0 with Connection: close keeps the state per connection trivial.
 
 import http.client
 import ipaddress
+import os
 import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -89,9 +90,25 @@ def resolve_client(peer, headers, trusted):
     return peer, chain
 
 
-class HardenedServer(ThreadingHTTPServer):
+class ExclusiveBind:
+    """Mixin for socketserver servers: a port in use is an error on every system.
+
+    socketserver sets SO_REUSEADDR when allow_reuse_address is true. On Linux
+    that only skips TIME_WAIT, but on Windows it lets a second socket bind a
+    port another one is listening on, so two listeners would silently share
+    it. There SO_EXCLUSIVEADDRUSE is set instead.
+    """
+
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
+class HardenedServer(ExclusiveBind, ThreadingHTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
     request_queue_size = 32
 
     def __init__(self, addr, handler, limits=None, trusted=None, app=None):

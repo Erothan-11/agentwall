@@ -92,6 +92,8 @@ def cmd_serve(args):
 
 def cmd_list(args):
     cfg = _cfg(args)
+    if not sys.stdout.isatty():
+        C.disable()             # no escape codes in a pipe or a file
     enabled = {s.name: s for s in cfg.specs()}
     rows = []
     for name in DECOYS:

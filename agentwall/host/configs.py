@@ -266,8 +266,11 @@ def parse(path):
     """(format, data or None, error)."""
     with open(path, "rb") as f:
         raw = f.read()
-    text = raw.decode("utf-8", "replace")
+    text = raw.decode("utf-8-sig", "replace")      # Windows editors often write a BOM
     ext = os.path.splitext(path)[1].lower()
+    if not text.strip():
+        # an empty file is an empty config (VS Code creates an empty user mcp.json)
+        return {".toml": "toml", ".yaml": "yaml", ".yml": "yaml"}.get(ext, "json"), {}, ""
     try:
         if ext == ".toml":
             return "toml", parse_toml(text), ""

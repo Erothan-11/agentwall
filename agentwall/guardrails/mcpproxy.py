@@ -43,6 +43,8 @@ import threading
 import time
 from urllib.parse import urlsplit
 
+from ..httpbase import ExclusiveBind
+
 DENIED = -32001
 UPSTREAM_GONE = -32002
 TOO_LARGE = -32600
@@ -308,9 +310,15 @@ HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", 
        "transfer-encoding", "upgrade", "host", "content-length", "accept-encoding"}
 
 
-class _Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
+class _Server(ExclusiveBind, socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
-    allow_reuse_address = True
+
+    def handle_error(self, request, client_address):
+        # A client that drops its keep-alive connection is not an error worth a traceback.
+        exc = sys.exc_info()[1]
+        if isinstance(exc, (ConnectionError, TimeoutError)):
+            return
+        sys.stderr.write("agentwall guardrails: HTTP proxy error from %s: %r\n" % (client_address[0], exc))
 
 
 def _local_origin(origin):

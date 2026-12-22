@@ -66,9 +66,27 @@ def _read(path):
 
 
 def _out(path):
+    """The output stream: the file, or stdout as UTF-8 with no newline translation.
+
+    The text is written as it is, so that the sha256 in a wrap header matches
+    the bytes written: a text-mode stdout on Windows would turn CRLF into
+    CR CR LF and replace characters outside the console code page with '?'.
+    """
     if path:
         return io.open(path, "w", encoding="utf-8", newline="")
-    return sys.stdout
+    buf = getattr(sys.stdout, "buffer", None)
+    if buf is None:
+        return sys.stdout
+    sys.stdout.flush()
+    return io.TextIOWrapper(buf, encoding="utf-8", newline="", write_through=True)
+
+
+def _done(out, path):
+    if path:
+        out.close()
+    elif out is not sys.stdout:
+        out.flush()
+        out.detach()        # leave sys.stdout's buffer open
 
 
 def _row(f):
@@ -113,8 +131,7 @@ def cmd_strip(args):
         else:
             out.write(clean)
     finally:
-        if args.output:
-            out.close()
+        _done(out, args.output)
     removed = sum(1 for f in fs if f["evidence"].get("removed"))
     if not args.json:
         sys.stderr.write("agentwall untrusted: %d finding(s), %d removed%s\n" % (
@@ -142,8 +159,7 @@ def cmd_wrap(args):
         else:
             out.write(info["text"] + "\n")
     finally:
-        if args.output:
-            out.close()
+        _done(out, args.output)
     return EXIT_OK
 
 

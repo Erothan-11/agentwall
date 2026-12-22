@@ -5,3 +5,5 @@ tests/golden/** text eol=lf
 examples/netwatch/** text eol=lf
 examples/netwatch/*.bin binary
 examples/netwatch/*.pcap binary
+# Hook scripts run by sh, also from a Windows checkout.
+contrib/keywatch/pre-commit text eol=lf

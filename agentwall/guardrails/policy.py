@@ -517,6 +517,10 @@ def parse_ipv4_loose(host):
     return ipaddress.IPv4Address(n)
 
 
+# File headers of an apply_patch patch (Codex): Add/Update/Delete File and Move to.
+PATCH_PATH_RE = re.compile(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to): ?(.+?)\s*$", re.M)
+
+
 class _ArgChecker:
     def __init__(self, policy, profile, names, rules, ctx, decision):
         self.pol, self.p, self.names, self.rules, self.ctx, self.d = policy, profile, names, rules, ctx, decision
@@ -567,6 +571,10 @@ class _ArgChecker:
         for key, last, v in flat:
             if not isinstance(v, str):
                 continue
+            if "file" in self.kinds and "*** Begin Patch" in v:
+                # Codex apply_patch: the paths are in the patch headers, not in path arguments
+                for target in PATCH_PATH_RE.findall(v):
+                    self.path(target.strip(), "patch")
             if last in self.sig.arg_names["command"] and "shell" in self.kinds:
                 self.shell(v)
             elif last in self.sig.arg_names["path"] and ("file" in self.kinds or "shell" in self.kinds or

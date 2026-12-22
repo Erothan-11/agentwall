@@ -227,6 +227,8 @@ def _strings(node, where):
     out = []
     if isinstance(node, dict):
         for k, v in node.items():
+            if k == "$schema" and isinstance(v, str):
+                continue        # the JSON Schema dialect URL, not text for the model
             w = "%s.%s" % (where, k)
             if where.endswith(".properties"):
                 out.append((w + "#name", str(k)))

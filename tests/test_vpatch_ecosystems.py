@@ -280,7 +280,9 @@ class Inventories(unittest.TestCase):
         ssl = [c for c in cs if c.name == "examplessl"][0]
         self.assertIn("libexamplessl3", ssl.evidence)
         # Without os-release the release is unknown and the note says so.
-        p2 = self.write("bare/status", DPKG)
+        # (Deep enough that four levels up is still inside the test directory: on Linux a
+        # shallow temp path would reach the host's own /etc/os-release.)
+        p2 = self.write("bare/a/b/c/status", DPKG)
         cs, notes = packages.load("dpkg:" + p2)
         self.assertTrue(notes and "release is unknown" in notes[0])
 

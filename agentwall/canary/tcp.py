@@ -25,6 +25,8 @@ import socketserver
 import struct
 import threading
 
+from ..httpbase import ExclusiveBind
+
 MAX_READ = 16384
 
 
@@ -265,9 +267,8 @@ class _Handler(socketserver.BaseRequestHandler):
             pass
 
 
-class TCPListener(socketserver.ThreadingTCPServer):
+class TCPListener(ExclusiveBind, socketserver.ThreadingTCPServer):
     daemon_threads = True
-    allow_reuse_address = True
 
     def __init__(self, addr, protocol, on_connect, timeout=5.0, max_connections=32):
         if ":" in addr[0]:
