@@ -39,7 +39,7 @@ LEVELS = ("allow", "ask", "deny")
 KINDS = ("shell", "file", "fetch", "none")
 
 GLOBAL_KEYS = ("profile", "signatures", "audit_log", "audit_key_file", "audit_max_bytes", "audit_backups",
-               "events_out", "state", "preview_chars", "scan_results", "on_injection")
+               "events_out", "state", "preview_chars", "scan_results", "on_injection", "result_secrets")
 ALERT_KEYS = ("ntfy", "ntfy_token", "webhook", "mail_to", "mail_from", "smtp_host", "smtp_port", "smtp_user",
               "smtp_password_env", "smtp_starttls", "on", "min_interval", "max_per_hour", "timeout")
 PROFILE_KEYS = ("description", "inherit", "default", "allow", "ask", "deny", "max_arg_bytes", "secrets", "budget",
@@ -114,6 +114,7 @@ class Signatures:
                     raise ValueError("%s: [shell-patterns] %s: %s" % (self.path, name, e))
         self.sensitive = self._regexes("sensitive-paths")
         self.secrets = self._regexes("secrets")
+        self.result_secrets = self._regexes("result-secrets")
         u = cp["urls"] if cp.has_section("urls") else {}
         self.url_deny = [h.lower() for h in _words(u.get("deny", ""))]
         self.url_schemes = set(w.lower() for w in _words(u.get("schemes", "http https")))
@@ -357,6 +358,9 @@ class Policy:
         self.on_injection = self.get(g, "on_injection", "flag") or "flag"
         if self.on_injection not in ("flag", "warn", "block"):
             raise ValueError("[guardrails] on_injection must be flag, warn or block")
+        self.result_secrets_mode = (self.get(g, "result_secrets", "redact") or "redact").lower()
+        if self.result_secrets_mode not in ("flag", "redact"):
+            raise ValueError("[guardrails] result_secrets must be flag or redact")
         self.sig = signatures or Signatures(self.signatures_path)
 
     def _inherited(self, name, raw, seen):

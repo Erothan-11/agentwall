@@ -49,6 +49,7 @@ state = ~/.local/share/agentwall/guardrails-state.sqlite   ; rate/budget state o
 preview_chars = 300                  ; redacted argument preview in the audit log
 scan_results = yes                   ; scan tool results for injected instructions
 on_injection = flag                  ; flag | warn | block
+result_secrets = redact              ; redact | flag: secrets in tool results replaced before the model reads them
 
 [alerts]                             ; as in respond.ini: ntfy, ntfy_token, webhook, mail_to, smtp_*
 on = deny injection tamper           ; which guardrail-* kinds alert (ask too, if you like)
@@ -150,7 +151,7 @@ The proxy starts the server, relays newline-delimited JSON-RPC both ways and in 
 - removes denied tools from `tools/list` responses (`--show-denied` keeps them);
 - checks each `tools/call`; a refused call never reaches the server and the client gets a JSON-RPC error (code -32001, the rule in `error.data`), or with `--deny-as-result` a tool result with `isError: true` that the model reads. `ask` cannot be asked here, so it is denied (`--ask allow` lets it through);
 - forwards arguments with secrets replaced when the profile says `secrets = redact`;
-- scans `tools/call` results for the injection patterns of mcp-audit, tag and bidi characters and secrets; `on_injection = flag` records them, `warn` adds a text item telling the model to treat the result as data, `block` replaces the result with an error;
+- scans `tools/call` results for the injection patterns of mcp-audit, tag and bidi characters and secrets; `on_injection = flag` records them, `warn` adds a text item telling the model to treat the result as data, `block` replaces the result with an error; secrets in the result are replaced by `[redacted]`, with a text item first saying so (`result_secrets = redact`);
 - closes the pending entry on `notifications/cancelled`, answers every pending request with an error (-32002) if the server exits, and exits with the server's exit code;
 - answers a client line that is not JSON with a parse error and refuses client messages larger than 32 MiB; server messages larger than that pass uninspected and are recorded.
 
@@ -198,7 +199,8 @@ The client is pointed at `http://127.0.0.1:8765/`. POST bodies are checked as ab
 - PreToolUse input: `session_id`, `cwd`, `tool_name`, `tool_input`, `tool_use_id`. A `deny` or `ask` is printed as `{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny"|"ask", "permissionDecisionReason": "..."}}`; Claude shows the reason to the model (deny) or to the person (ask).
 - An `allow` prints nothing, so Claude Code's own permission rules and prompts still apply. `--explicit-allow` prints `"permissionDecision": "allow"`, which skips Claude Code's prompt: use it only if the policy is meant to replace those prompts.
 - With `secrets = redact`, the call is sent back as `ask` with `updatedInput` holding the redacted arguments, so a person sees what will run.
-- PostToolUse input adds `tool_response`. Flags are recorded; with `on_injection = warn` the hook adds `hookSpecificOutput.additionalContext` telling the model to treat the result as data. With `block` it prints a top-level `"decision": "block"` and a `reason`, and for MCP tools (`mcp__...`) also `hookSpecificOutput.updatedMCPToolOutput`, so the model gets `[result withheld by agentwall guardrails]` instead of the result. For built-in tools Claude Code still shows the original output next to the reason (a replacement must match each tool's output shape). The tool has already run either way.
+- PostToolUse input adds `tool_response`. Flags are recorded; with `on_injection = warn` the hook adds `hookSpecificOutput.additionalContext` telling the model to treat the result as data. With `block` it prints a top-level `"decision": "block"` and a `reason`, and for MCP tools (`mcp__...`) also `hookSpecificOutput.updatedMCPToolOutput`, so the model gets `[result withheld by agentwall guardrails]` instead of the result. For built-in tools the reason goes next to the original output. The tool has already run either way.
+- Secrets in a result (see [Secrets in results](#secrets-in-results)) are replaced with `hookSpecificOutput.updatedToolOutput`: a copy of `tool_response` with the same shape (for Bash `stdout`, `stderr`, `interrupted`, `isImage`; for Read the `file` object), in which each secret is `[redacted]`, plus an `additionalContext` naming the kinds. MCP tools also get `updatedMCPToolOutput`. Claude Code gives the model the copy, and the transcript keeps the copy too. Hook the tools that can show secrets, for example `"matcher": "Bash|Read|Grep|WebFetch|mcp__.*"`.
 - Claude Code loads deferred tool schemas through `ToolSearch`; allow it in profiles whose `default` is not `allow`, or MCP tools cannot be loaded in headless runs.
 - Output is ASCII JSON (`\u` escapes), so a Windows console code page cannot corrupt it.
 - Errors fail closed: an unreadable policy, bad input or any internal error prints a deny with the error as the reason. `--fail-open` prints nothing instead (the call goes to Claude Code's normal checks). The exit code is 0 whenever JSON was printed.
@@ -206,7 +208,7 @@ The client is pointed at `http://127.0.0.1:8765/`. POST bodies are checked as ab
 
 ### Codex and Gemini CLI
 
-`hook codex` answers in the same shape for Codex's PreToolUse and PostToolUse hooks (`hooks.json` or `[hooks]` in `config.toml`; project hooks only run in a trusted project, and every non-managed hook needs its hash trusted with `/hooks`). Codex parses `permissionDecision: "ask"` but does not support it, so an `ask` is turned into a deny with "needs a person's confirmation" in the reason. PostToolUse uses `"decision": "block"` with a `reason`. Codex's `apply_patch` carries its paths in the patch (`*** Add File:`, `*** Update File:`, `*** Delete File:`, `*** Move to:`); those headers are checked like path arguments. On Windows Codex runs shell commands in Windows PowerShell, so the commands are cmdlets (`Get-Content ...`): list the cmdlets a profile may run in `commands`, and remember the shell analysis follows POSIX grammar.
+`hook codex` answers in the same shape for Codex's PreToolUse and PostToolUse hooks (`hooks.json` or `[hooks]` in `config.toml`; project hooks only run in a trusted project, and every non-managed hook needs its hash trusted with `/hooks`). Codex parses `permissionDecision: "ask"` but does not support it, so an `ask` is turned into a deny with "needs a person's confirmation" in the reason. PostToolUse uses `"decision": "block"` with a `reason`; Codex puts the reason in place of the tool result, so a result with secrets comes back as a block whose reason holds the redacted output (stdout, then stderr, at most 60,000 characters). Codex's `apply_patch` carries its paths in the patch (`*** Add File:`, `*** Update File:`, `*** Delete File:`, `*** Move to:`); those headers are checked like path arguments. On Windows Codex runs shell commands in Windows PowerShell, so the commands are cmdlets (`Get-Content ...`): list the cmdlets a profile may run in `commands`, and remember the shell analysis follows POSIX grammar.
 
 For a one-off test without trusting anything persistently, hooks can be passed on the command line: `codex exec -c 'hooks.PreToolUse=[{matcher="*",hooks=[{type="command",command="python3 -m agentwall guardrails hook codex --policy P"}]}]' --dangerously-bypass-hook-trust ...` (only for hooks you wrote yourself).
 
@@ -215,7 +217,7 @@ For a one-off test without trusting anything persistently, hooks can be passed o
   "command": "python3 -m agentwall guardrails hook codex --policy /etc/agentwall/guardrails.ini", "timeout": 30}]}]}}
 ```
 
-`hook gemini` answers Gemini CLI's BeforeTool and AfterTool hooks (`settings.json` `hooks`): `{"decision": "deny", "reason": "..."}` for a refusal (an `ask` is a deny, no ask value is documented), nothing for an allow, `hookSpecificOutput.additionalContext` after a flagged result, and `{"decision": "deny"}` for `on_injection = block`. Gemini's shell tool is `run_shell_command`, files are `read_file`, `write_file`, `replace`, fetches are `web_fetch` (URLs inside its `prompt` argument are checked).
+`hook gemini` answers Gemini CLI's BeforeTool and AfterTool hooks (`settings.json` `hooks`): `{"decision": "deny", "reason": "..."}` for a refusal (an `ask` is a deny, no ask value is documented), nothing for an allow, `hookSpecificOutput.additionalContext` after a flagged result, and `{"decision": "deny"}` for `on_injection = block`. An AfterTool deny hides the result and sends the reason in its place, so a result with secrets comes back as a deny whose reason holds the redacted `llmContent`. Gemini's shell tool is `run_shell_command`, files are `read_file`, `write_file`, `replace`, fetches are `web_fetch` (URLs inside its `prompt` argument are checked).
 
 ```json
 {"hooks": {"BeforeTool": [{"matcher": ".*", "hooks": [{"type": "command",
@@ -297,10 +299,31 @@ Keys: `tool`, `args`, `expect` (a decision or a list of them), optional `rule` (
 
 Hook formats were taken from the vendors' references, read on 2026-12-22:
 
-- Claude Code hooks reference, <https://code.claude.com/docs/en/hooks>: input fields, `hookSpecificOutput.permissionDecision` (`allow`, `deny`, `ask`, `defer`), `permissionDecisionReason`, `updatedInput`, PostToolUse `decision`/`reason`/`additionalContext`, exit code 2, `mcp__<server>__<tool>` names. The JSON output section lists PostToolUse among the events with a top-level `decision` (`"block"`, with `reason`); `additionalContext`, `updatedToolOutput` and `updatedMCPToolOutput` go in `hookSpecificOutput`. Checked against Claude Code 2.1.354 on 2026-12-22: both are applied.
-- Codex hooks, <https://learn.chatgpt.com/docs/hooks> (redirected from developers.openai.com/codex/hooks): same PreToolUse output shape, `ask` "parsed but not supported yet", `{"decision": "block", "reason"}` for PostToolUse, `mcp__server__tool` names, `hooks.json` and `[hooks]` in `config.toml`.
-- Gemini CLI hooks reference, <https://geminicli.com/docs/hooks/reference.md>: BeforeTool/AfterTool input (`tool_name`, `tool_input`, `tool_response` with `llmContent`, `mcp_context`), `decision` `allow`/`deny` and `reason`, `hookSpecificOutput.additionalContext`, exit code 2, `mcp_<server>_<tool>` names.
+- Claude Code hooks reference, <https://code.claude.com/docs/en/hooks>: input fields, `hookSpecificOutput.permissionDecision` (`allow`, `deny`, `ask`, `defer`), `permissionDecisionReason`, `updatedInput`, PostToolUse `decision`/`reason`/`additionalContext`, exit code 2, `mcp__<server>__<tool>` names. The JSON output section lists PostToolUse among the events with a top-level `decision` (`"block"`, with `reason`); `additionalContext`, `updatedToolOutput` and `updatedMCPToolOutput` go in `hookSpecificOutput`. `updatedToolOutput` "replaces the tool's output with the provided value before it is sent to Claude. The value must match the tool's output shape"; `decision: "block"` alone leaves the original output in front of Claude. Checked against Claude Code 2.1.354 on 2026-12-22 and, for redacted Bash and Read results, 2.1.355 on 2026-12-23: both are applied.
+- Codex hooks, <https://learn.chatgpt.com/docs/hooks> (redirected from developers.openai.com/codex/hooks): same PreToolUse output shape, `ask` "parsed but not supported yet", `{"decision": "block", "reason"}` for PostToolUse (Codex replaces the tool result with the reason; read 2026-12-23 from a summary of the page, not yet checked against Codex itself), `mcp__server__tool` names, `hooks.json` and `[hooks]` in `config.toml`.
+- Gemini CLI hooks reference, <https://geminicli.com/docs/hooks/reference.md>: BeforeTool/AfterTool input (`tool_name`, `tool_input`, `tool_response` with `llmContent`, `mcp_context`), `decision` `allow`/`deny` and `reason` (in AfterTool, deny hides the real output and "this text replaces the tool result sent back to the model"), `hookSpecificOutput.additionalContext`, exit code 2, `mcp_<server>_<tool>` names.
 - MCP transports, <https://modelcontextprotocol.io/specification/2025-11-25/basic/transports>: newline-delimited stdio messages, streamable HTTP POST/GET/DELETE, JSON and SSE responses, `MCP-Session-Id`, `MCP-Protocol-Version`, Origin validation with 403.
+
+## Secrets in results
+
+What a tool returns can hold secrets the agent was never meant to see: an env file it printed, a config it read, a database dump, an MCP server echoing a token. With `result_secrets = redact` (the default) the hooks and both proxies replace them before the model reads the result. `flag` only records them.
+
+Results get every detector the arguments get (keywatch provider keys, `[secrets]` in `signatures/guardrails.ini`), plus the `[result-secrets]` patterns, which are only applied to results:
+
+| Pattern | Catches | Leaves alone |
+|---|---|---|
+| `assignment` | `KEY=value` and `KEY: value` lines (env files, YAML, systemd, `export`) whose name contains password, passwd, pwd, secret, token, api key, access key, account key, application key, private key, credentials, auth key or master key, when the value has a digit or a symbol | names ending in `_FILE`, `_PATH`, `_DIR`, `_URL`, `_USER`, `_ID` and the like; values that are `$VAR`, `$(...)`, `<...>`, `{...}`, paths, `***`, `[redacted]`; `secret = other_variable` |
+| `assignment-quoted` | the same names with a quoted literal of 6 characters or more: `KEY = "..."`, `"password": "..."` | `"changeme"`, `"example"`, `"placeholder"` and quoted `$VAR` |
+| `wp-config` | WordPress `define('DB_PASSWORD', ...)` and the eight keys and salts | `DB_USER`, `DB_NAME`, `DB_HOST` |
+
+Only the value is replaced (the group named `v` in the pattern), so the model still sees which setting it was: `B2_ACCOUNT_KEY=[redacted]`. The assignment patterns are not applied to arguments, because under `secrets = deny` an agent writing a `.env` would be refused. The audit record of the result gets `result_redacted: true` and the kinds in `flags`. Its preview is redacted with the same patterns.
+
+What it does not do:
+
+- The tool has already run. Redacting the output does not undo a command that sent the secret somewhere. That is what the PreToolUse checks, `egress` and `deny_paths` are for.
+- The model works from the redacted text. An edit that has to match a line holding a secret fails, and the agent has to be told the value or work around that line.
+- A password that is not in a `KEY=value` or `KEY: value` line, has no digit or symbol, or is cut across lines is not recognised. Neither is a secret the program prints in its own format. Add patterns to `[result-secrets]` for your own formats.
+- Telemetry the agent itself collects (Claude Code's OpenTelemetry spans) holds the original output, taken before the hook runs.
 
 ## Limits
 
@@ -308,7 +331,7 @@ Hook formats were taken from the vendors' references, read on 2026-12-22:
 - Shell analysis is best effort: no variable, alias, function or glob expansion, POSIX grammar only; scripts written and then run, or interpreter one-liners, are judged by their command line only.
 - Paths are checked by name and by `realpath` at check time; hard links, bind mounts, a symlink swapped in after the check and paths built at run time are not seen. Windows paths are compared case-insensitively; device and UNC paths are not special-cased.
 - URLs are checked by host name and literal address; DNS is not resolved (no rebinding check), and redirects followed by the fetch tool are not seen.
-- Secret detection uses the keywatch provider key shapes and a short list of token formats; a password typed in a sentence is not recognised. Writing a file that holds a key-shaped example is refused under `secrets = deny`. `redact` changes what runs and what is logged, not the conversation: a secret the person typed in the prompt has already reached the model.
+- Secret detection uses the keywatch provider key shapes, a short list of token formats and, for results, the `[result-secrets]` assignment patterns; a password typed in a sentence is not recognised. Writing a file that holds a key-shaped example is refused under `secrets = deny`. `redact` changes what runs and what is logged, not the conversation: a secret the person typed in the prompt has already reached the model.
 - Injection scanning of results reuses mcp-audit's text patterns: a reworded instruction passes and some legitimate text is flagged. It flags; it does not make a result safe.
 - The stdio proxy cannot ask a person (MCP elicitation is not used), so `ask` becomes deny or allow there. The HTTP proxy does not resume SSE streams by itself (`Last-Event-ID` is forwarded to the upstream) and does not inspect server-initiated requests.
 - Rate and budget state for the hooks is a local sqlite file; it is per machine, not per fleet.

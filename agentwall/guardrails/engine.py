@@ -149,7 +149,7 @@ def scan_result(sig, result):
             f = "injection:%s" % name
             if f not in flags and rx.search(hay):
                 flags.append(f)
-        for s in redaction.find_secrets(sig, [text]):
+        for s in redaction.find_secrets(sig, [text], results=True):
             f = "secret:%s" % s["kind"]
             if f not in flags:
                 flags.append(f)
@@ -304,9 +304,19 @@ class Guard:
 
     def result(self, tool, result, context=None, error=None, duration_ms=None, server=None):
         """Record a result. Returns the flags (injection:..., hidden-unicode, secret:...)."""
+        return self.result_ex(tool, result, context, error, duration_ms, server)[0]
+
+    def result_ex(self, tool, result, context=None, error=None, duration_ms=None, server=None):
+        """Record a result. Returns (flags, redacted): redacted is a copy of the result with its secrets
+        replaced by [redacted] when result_secrets = redact found any, else None."""
         ctx = dict(context or {})
         name = canonical(tool, server or ctx.get("server"))
         flags = scan_result(self.sig, result) if self.policy.scan_results and result is not None else []
+        redacted = None
+        if self.policy.result_secrets_mode == "redact" and any(f.startswith("secret:") for f in flags):
+            red, kinds = redaction.redact_result(self.sig, result)
+            if kinds:
+                redacted = red
         rec = None
         if self.audit is not None:
             rec = self.audit.append({
@@ -315,15 +325,16 @@ class Guard:
                 "call_id": _s(ctx.get("call_id")), "server": server or ctx.get("server"), "tool": name,
                 "result_bytes": result_size(result), "result_error": bool(error) or None,
                 "duration_ms": duration_ms, "flags": flags or None,
-                "result_preview": redaction.preview(self.sig, result, 200) if flags else None,
+                "result_preview": redaction.preview(self.sig, result, 200, results=True) if flags else None,
+                "result_redacted": True if redacted is not None else None,
             })
             self._tamper_check()
         inj = [f for f in flags if f.startswith(("injection:", "hidden-unicode"))]
         if inj:
             self._event("guardrail-injection", name, ctx, {"flags": flags, "profile": ctx.get("profile"),
                                                            "audit_seq": rec.get("seq") if rec else None,
-                                                           "preview": redaction.preview(self.sig, result, 200)})
-        return flags
+                                                           "preview": redaction.preview(self.sig, result, 200, results=True)})
+        return flags, redacted
 
     def note(self, event, context=None, **fields):
         """A record that is not a call or a result (proxy start and stop, cancellations, upstream errors)."""
