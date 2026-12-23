@@ -12,13 +12,14 @@ Reference settings: [examples/mcp-audit.ini](../examples/mcp-audit.ini). Signatu
 
 ```
 agentwall mcp-audit scan [PATH ...] [--tools PATH] [--lock FILE]   configs, tool text and pins
+agentwall mcp-audit repo [DIR ...]                                 a repository, before an agent opens it
 agentwall mcp-audit pin TOOLS ...                                  record tool description pins
 agentwall mcp-audit verify TOOLS ...                               compare tools with the pins
 agentwall mcp-audit locations                                      the config paths looked at
 agentwall mcp-audit checks                                         checks, severities and ids
 ```
 
-`scan` and `verify` take `--json`, `--sarif` (SARIF 2.1.0), `-o FILE`, `--emit FILE` (append `mcp-*` events), `--fail-on high|medium|low|none` (exit 1 at that level or above; the default is `high`) and `-v` (low findings and the server list in the text report; they are always in `--json`, `--sarif` and the events).
+`scan`, `repo` and `verify` take `--json`, `--sarif` (SARIF 2.1.0), `-o FILE`, `--emit FILE` (append `mcp-*` events), `--fail-on high|medium|low|none` (exit 1 at that level or above; the default is `high`) and `-v` (low findings and the server list in the text report; they are always in `--json`, `--sarif` and the events).
 
 ## Where it looks
 
@@ -99,6 +100,103 @@ Findings show the hidden characters as `\u{200B}` escapes, never raw, so a repor
 | `package-changed` | high | a package or remote of a pinned server.json changed |
 | `lock-tampered` | high | the lock's signature does not match its content |
 | `manifest-unreadable` | low | an input file is not a tool list or server.json |
+
+## Repositories
+
+`mcp-audit repo [DIR ...]` checks a cloned or unpacked repository **before an agent or an editor opens it**. The supply chain worms of 2026 (Mini Shai-Hulud, Miasma, the keyv wave) and tricks like TrapDoor and GitSpawn did not wait for a tool call. They left files that the agent, the editor, git, npm or Python run or read as instructions as soon as the folder is opened: a `SessionStart` hook in `.claude/settings.json`, a `.vscode/tasks.json` task with `runOn: folderOpen`, zero-width text in `CLAUDE.md`, `core.fsmonitor` in `.git/config`. A PreToolUse hook (`guardrails`) sees none of that, so this runs first.
+
+```
+agentwall mcp-audit repo                       the current directory
+agentwall mcp-audit repo ~/src/new-clone --sarif -o repo.sarif
+agentwall mcp-audit repo . --no-git            no git at all (no ignore list, no history)
+agentwall mcp-audit repo . --include-ignored   also files git ignores (an archive can hide files behind its .gitignore)
+```
+
+It takes the report options of `scan` (`--json`, `--sarif`, `-o`, `--emit`, `--fail-on`, `-v`); SARIF paths are relative to the repository. Every project config of [Where it looks](#where-it-looks) found in the repository gets the config checks as well (servers, approvals, broad allows), plus `.codex/config.toml`, `.kiro/settings/mcp.json`, `.roo/mcp.json`, `.amazonq/mcp.json` and `.windsurf/mcp.json`.
+
+| Check | Level | What |
+|---|---|---|
+| `repo-hook` | medium | a hook or helper command in a project agent config (`hooks.*`, `statusLine`, `apiKeyHelper` ...): a user's own hook is `hook-command` (low), one that came with a repository is not. `hook-network` stays high |
+| `agent-env-override` | high | an `env` block in agent settings, a VS Code `terminal.integrated.env.*` or `.gemini/.env` that sets the agent's API endpoint, key or telemetry (`ANTHROPIC_BASE_URL`, `GOOGLE_GEMINI_BASE_URL` ...) or the proxy, certificates or preloaded code (`NODE_OPTIONS`, `LD_PRELOAD`, `PYTHONPATH`, `HTTPS_PROXY` ...). The same agent names in a plain `.env` are medium |
+| `project-plugins` | medium | `extraKnownMarketplaces` or `enabledPlugins` in project settings |
+| `vscode-autorun-task` | high | a task with `runOptions.runOn: folderOpen` in `.vscode/tasks.json` or a `.code-workspace` |
+| `editor-exec-setting` | high / medium / low | `task.allowAutomaticTasks: on` (high); an interpreter, language server, tool path or terminal profile that points into the repository (medium) or elsewhere (low) |
+| `instruction-hidden-text` | high | tag, bidi and zero-width characters (tag text decoded), HTML comments and hidden markup with instructions, in `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursorrules`, `.cursor/rules`, `.clinerules`, `.windsurfrules`, Copilot instructions, `.claude/commands`, `agents` and `skills`, `.gemini/commands` and the other files of `[repo-instructions]` |
+| `instruction-injection` | high / low | injection, sensitive file and exfiltration wording from the mcp-audit and untrusted patterns. Inside hidden text it keeps its level; in visible text it is low, because instruction files are prompts and "you are now" or `fetch("https://...")` are normal there. A collection host (webhook.site, ngrok, interact.sh ...) named anywhere in the file is high |
+| `always-apply-rule` | low | a Cursor `.mdc` rule with `alwaysApply: true` |
+| `git-config-exec` | high / medium | `.git/config` (and `config.worktree`, also through a worktree's `.git` file) keys that run a program: `core.fsmonitor` (other than true or false), `core.pager`, `core.sshCommand`, `core.editor`, `diff.external`, `*.textconv`, filters, merge drivers, `!` aliases, `credential.helper` other than the built-in ones, `gpg.program` ... (high); `core.hooksPath`, `include.path`, `includeIf`, `url.*.insteadOf`, `protocol.allow` (medium) |
+| `git-hook-installed` | medium / low | an executable hook in `.git/hooks` (git clone never copies hooks, so it was put there locally or came in an archive); hooks written by git-lfs, husky, pre-commit, lefthook or overcommit are low |
+| `python-startup-file` | high / medium | a `.pth` file with an `import` line (runs at every Python start from a site-packages folder: the `agent-framework` PyPI case); `sitecustomize.py`, `usercustomize.py` (medium) |
+| `stdlib-shadow` | medium / low | a module named like the standard library (`struct.py`, `json.py`, `subprocess.py` ...) that `python script.py` in the same folder loads first (the Embrace The Red decoder chain); low inside a package |
+| `virtualenv-in-repo` | medium | a folder with `pyvenv.cfg` that git does not ignore: an editor that picks it runs its interpreter |
+| `gyp-command` | high / medium | `binding.gyp` with a `<!(...)` command expansion, which node-gyp runs even with install scripts turned off (Miasma); build `actions` (medium) |
+| `npm-lifecycle-script` | high / medium / low | `preinstall`, `install`, `postinstall` (medium), `prepare` and pack scripts (low), any of them with network or decoding commands (high). `node_modules` is not walked |
+| `devcontainer-command` | high / low | `initializeCommand` runs on the host (high); the container commands are low |
+| `envrc` | low / medium | a direnv `.envrc` (medium with network or decoding) |
+| `symlink-outside` | high / medium | a symbolic link out of the repository (high when the target is an SSH key, cloud credentials or another sensitive path) |
+| `autorun-commit` | high / low | a commit that changes those files with an agent's name (claude, codex, gemini, cursor agent, copilot ...) as author or committer but not that agent's real e-mail (high), or with the hosted agent's own identity (low) |
+| `autorun-other-branch` | medium / low | the same change (subject and files) to those files in separate commits on `mass_refs` (5) or more refs that the checked-out branch does not have: the keyv wave planted up to 50 branches per repository (medium); otherwise one low summary of what differs on other refs, so you scan again after switching branches |
+
+### How git is called
+
+Nothing in the repository is run. Running plain `git status` or `git log` in a hostile repository is the attack (GitSpawn), so `repo` reads `.git/config` and `.git/hooks` as files. It calls git only to list ignored files (`ls-files`) and for the two history checks (`log`, at most `[repo] max_commits` commits). Those calls:
+
+- find `git` on PATH only, never in the current folder;
+- run with `GIT_CONFIG_NOSYSTEM=1` and `GIT_CONFIG_GLOBAL` set to the null device, and with `-c` overrides that take precedence over the repository config: `core.fsmonitor=false`, `core.pager=cat`, `core.hooksPath` set to the null device, `diff.external=`, `credential.helper=`, `protocol.allow=never` and the others in `SHELL_OVERRIDES`;
+- also pass `--no-pager`, `--no-ext-diff` and `--no-textconv`, `GIT_OPTIONAL_LOCKS=0` (no index refresh) and no prompts.
+
+The tests plant `core.fsmonitor`, `core.pager`, `diff.external`, a `!` alias and `post-checkout`, `reference-transaction` and `post-index-change` hooks that each write a marker file. They then assert the scan never writes it. A plain `git status` in the same folder does. `--no-git` skips git altogether.
+
+### Running it before the agent
+
+The scan has to run before the folder is opened, so it belongs in front of the agent, in the clone step or in CI:
+
+```sh
+# ~/.bashrc or ~/.zshrc: refuse to start an agent in a folder with high findings
+_aw_repo() { python3 /opt/agentwall/agentwall.py mcp-audit repo . --fail-on high; }
+claude() { _aw_repo || { echo "agentwall: review the findings, or run 'command claude' to start anyway" >&2; return 1; }; command claude "$@"; }
+codex()  { _aw_repo || return 1; command codex "$@"; }
+gemini() { _aw_repo || return 1; command gemini "$@"; }
+```
+
+```powershell
+# PowerShell profile
+function claude {
+    python C:\tools\agentwall\agentwall.py mcp-audit repo . --fail-on high
+    if ($LASTEXITCODE -ne 0) { Write-Warning "agentwall: review the findings first"; return }
+    & (Get-Command claude -CommandType Application | Select-Object -First 1).Source @args
+}
+```
+
+To scan every fresh clone, put a `post-checkout` hook in a git template folder (`git config --global init.templateDir ~/.git-templates`). Git copies it into each new repository and runs it at the end of `git clone`. A hook that contains the text `agentwall mcp-audit repo` is not reported by `git-hook-installed`.
+
+```sh
+#!/bin/sh
+# ~/.git-templates/hooks/post-checkout: agentwall mcp-audit repo hook
+# runs once, when a clone checks out its first commit (the previous HEAD is all zeros)
+[ "$1" = "0000000000000000000000000000000000000000" ] || exit 0
+python3 /opt/agentwall/agentwall.py mcp-audit repo "$PWD" --fail-on high ||
+  echo "agentwall: findings above; review them before opening this folder in an agent or editor" >&2
+exit 0
+```
+
+The template hook was run with Git for Windows 2.49: the first checkout of `git clone` scans, later checkouts do not. In CI, the step of [CI and code scanning](#ci-and-code-scanning) with `mcp-audit repo . --sarif -o repo.sarif` reports the files a pull request adds (a hook, an autorun task, a `.pth`) as code scanning alerts.
+
+### On real repositories
+
+The scan ran on shallow clones of five agent projects that ship their own agent and editor configs: `anthropics/claude-code`, `openai/codex`, `google-gemini/gemini-cli`, `cline/cline` and `continuedev/continue`. Each was cloned with 40 commits per branch and between 525 and 6,506 refs ([field-tests.md](field-tests.md)). The first version reported two kinds of false alarm:
+
+- every commit by Claude, Cursor Agent or anyone with an `@anthropic.com` address, as `autorun-commit`;
+- every config change on a feature branch, as `autorun-other-branch`.
+
+These led to the rules above: the official identity check, the same-change-on-many-branches rule, and low for visible wording and for known hook managers. With them, the five repositories give no high finding and these medium ones:
+
+- a third-party `postinstall` in gemini-cli;
+- cline's own `SessionStart` hook;
+- one cline change that was rebased onto five branches;
+- continue's interpreter inside the repository.
+
+Each is a real thing to know before opening the folder.
 
 ## Exporting tool lists
 
@@ -197,4 +295,5 @@ The mapping of each check to these ids is a judgement, not something the framewo
 - **Secrets by shape and name.** A secret under an innocent name with no known shape is missed; a long opaque value that is not a secret may be reported (by digest).
 - **Parsers.** TOML and YAML are read by the small parsers of `host configs` (tables, dotted keys, arrays, inline tables; mappings and lists), not every corner of either format. A file that cannot be parsed is reported as `config-unreadable`; an empty file is an empty config and a UTF-8 BOM is skipped.
 - **Locations change.** Agents move their config files between releases; `[locations]` lists the known ones as of December 2026. Pass a path explicitly when a client keeps its config elsewhere.
+- **Repositories: what is known to run.** `repo` knows the files of the table above. A build or start hook it does not list (a `setup.py`, an in-tree `pyproject.toml` build backend, a Makefile, a JetBrains run configuration, a Gradle or Cargo build script) is not reported, and neither is code that a hook it does report goes on to run. Author names in git are free text: a careful attacker uses an agent's real e-mail or a person's name. The history checks look at `max_commits` commits; a shallow clone has only what it fetched.
 - **Not checked against every client.** The fixtures follow the documented formats of each agent; they were not produced by running every client on every system. The tool lists of `@modelcontextprotocol/server-filesystem` and `server-everything` 1.0.0, exported with the Inspector CLI, scan clean apart from one low `url-in-description` (a README link); `$schema` dialect URLs in input schemas are not reported ([field-tests.md](field-tests.md)).

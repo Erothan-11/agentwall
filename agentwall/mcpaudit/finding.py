@@ -14,12 +14,18 @@ import unicodedata
 from ..host import redact
 from .config import SCORES
 
-# category of each check: config (static config audit), tool (tool text), pin (lock)
+# category of each check: config (static config audit), tool (tool text), pin (lock),
+# repo (files of a repository: 'mcp-audit repo')
 TOOL_CHECKS = ("hidden-instructions", "sensitive-file-request", "exfil-url", "url-in-description",
                "invisible-unicode", "homoglyph", "long-description", "base64-blob", "tool-shadowing",
                "name-collision", "suspicious-parameter", "manifest-unreadable")
 PIN_CHECKS = ("tool-changed", "tool-added", "tool-removed", "server-unpinned", "server-missing", "package-changed",
               "lock-tampered")
+REPO_CHECKS = ("repo-hook", "agent-env-override", "project-plugins", "vscode-autorun-task", "editor-exec-setting",
+               "instruction-hidden-text", "instruction-injection", "always-apply-rule", "git-config-exec",
+               "git-hook-installed", "python-startup-file", "stdlib-shadow", "virtualenv-in-repo", "gyp-command",
+               "npm-lifecycle-script", "devcontainer-command", "envrc", "symlink-outside", "autorun-commit",
+               "autorun-other-branch")
 
 
 def category(cid):
@@ -27,6 +33,8 @@ def category(cid):
         return "tool"
     if cid in PIN_CHECKS:
         return "pin"
+    if cid in REPO_CHECKS:
+        return "repo"
     return "config"
 
 

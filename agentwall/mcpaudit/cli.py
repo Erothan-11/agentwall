@@ -1,10 +1,11 @@
 # Copyright (c) 2026 Fran Rudes (@Erothan-11)
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""'agentwall mcp-audit': scan, pin, verify, locations, checks.
+"""'agentwall mcp-audit': scan, repo, pin, verify, locations, checks.
 
 Offline and read-only: no server is started, nothing is fetched, the configs
 are never written. The only files written are the ones named on the command
-line or in mcp-audit.ini: the lock, its key, the report and the events.
+line or in mcp-audit.ini: the lock, its key, the report and the events. 'repo' runs git read-only, with
+the repository's program-running settings overridden (see repo.py).
 """
 
 import fnmatch
@@ -14,7 +15,7 @@ import sys
 from ..dconfig import load_secret
 from ..report import C
 from . import lock as lockmod
-from . import output, servers, tools
+from . import output, repo, servers, tools
 from .config import LEVELS, Config
 from .finding import dedupe
 
@@ -69,6 +70,20 @@ def add_parser(sub):
     where(s)
     lockargs(s)
     report(s)
+
+    r = ps.add_parser("repo", help="check a cloned or unpacked repository before an agent or editor opens it",
+                      description="What a repository runs or tells the agent when its folder is opened: agent "
+                                  "hooks and env, instruction files with hidden text, editor tasks that run on "
+                                  "open, git config that runs programs, install scripts, .pth files, links out "
+                                  "of the tree, and agent-signed or other-branch changes to those files.")
+    common(r)
+    r.add_argument("paths", nargs="*", metavar="DIR", help="repository folders (default: the current directory)")
+    r.add_argument("--no-git", action="store_true", help="do not run git (no ignore list, no history checks)")
+    r.add_argument("--include-ignored", action="store_true", help="also walk files git ignores (an unpacked "
+                                                                   "archive can hide files behind its .gitignore)")
+    r.add_argument("--max-commits", type=int, metavar="N", help="commits looked at per history check "
+                                                                 "(default: [repo] max_commits; 0: none)")
+    report(r)
 
     pn = ps.add_parser("pin", help="record SHA-256 pins of the tools in the manifests given")
     common(pn)
@@ -223,6 +238,32 @@ def cmd_scan(args):
     return _finish(args, cfg, sigs, result, fallback_file=lock_file)
 
 
+def cmd_repo(args):
+    cfg = _cfg(args)
+    sigs = cfg.signatures()
+    roots = args.paths or [os.getcwd()]
+    findings, inv, notes = [], [], []
+    stats = {}
+    for root in roots:
+        if args.max_commits is not None:
+            sigs.cp.set("repo", "max_commits", str(max(0, args.max_commits)))
+        fs, st, srv, nt = repo.scan(root, sigs, cfg, use_git=not args.no_git, include_ignored=args.include_ignored)
+        findings += fs
+        inv += srv
+        notes += nt
+        if len(roots) == 1:
+            stats = st
+        else:
+            for k, v in st.items():
+                if isinstance(v, int):
+                    stats[k] = stats.get(k, 0) + v
+            stats["repositories"] = len(roots)
+    result = output.result_dict(_filtered(findings, cfg), stats, inv, (), notes)
+    if args.sarif and not args.sarif_root and len(roots) == 1:
+        args.sarif_root = roots[0]
+    return _finish(args, cfg, sigs, result)
+
+
 def cmd_pin(args):
     cfg = _cfg(args)
     sigs = cfg.signatures()
@@ -320,6 +361,8 @@ def run(args, parser):
     cmd = getattr(args, "mcp_command", None)
     if cmd == "scan":
         return cmd_scan(args)
+    if cmd == "repo":
+        return cmd_repo(args)
     if cmd == "pin":
         return cmd_pin(args)
     if cmd == "verify":

@@ -15,8 +15,9 @@ INFO_URI = "https://github.com/Erothan-11/agentwall"
 SARIF_SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 SARIF_LEVEL = {"high": "error", "medium": "warning", "low": "note"}
 SECURITY_SEVERITY = {"high": "8.0", "medium": "5.5", "low": "2.0"}
-TITLES = {"config": "Configs and servers", "tool": "Tool descriptions and schemas", "pin": "Pins (lock file)"}
-EVENT_TYPE = {"config": "mcp-config", "tool": "mcp-tool", "pin": "mcp-pin"}
+TITLES = {"config": "Configs and servers", "tool": "Tool descriptions and schemas", "pin": "Pins (lock file)",
+          "repo": "Repository files"}
+EVENT_TYPE = {"config": "mcp-config", "tool": "mcp-tool", "pin": "mcp-pin", "repo": "mcp-repo"}
 
 
 def result_dict(findings, stats, servers=(), manifests=(), notes=()):
@@ -53,7 +54,7 @@ def render_terminal(result, out, verbose=False):
     shown = [f for f in findings if verbose or f["level"] != "low"]
     if not findings:
         out.write("\n%sNothing found.%s\n" % (C.GREEN, C.NC))
-    for cat in ("config", "tool", "pin"):
+    for cat in ("repo", "config", "tool", "pin"):
         fs = [f for f in shown if f["category"] == cat]
         if not fs:
             continue
